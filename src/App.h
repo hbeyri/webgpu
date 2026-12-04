@@ -6,6 +6,8 @@
 #include <webgpu/webgpu.h>
 #include <GLFW/glfw3.h>
 
+#include <utility>
+
 class App
 {
 public:
@@ -33,4 +35,21 @@ private:
 	WGPUDevice m_Device = nullptr;
 	WGPUQueue m_Queue = nullptr;
 	WGPUSurface m_Surface = nullptr;
+	// Kept so the surface can be configured again when it becomes outdated.
+	// The width and height are filled in by ConfigureSurface().
+	WGPUSurfaceConfiguration m_SurfaceConfig = {};
+	// True between a successful wgpuSurfaceConfigure and wgpuSurfaceUnconfigure
+	bool m_SurfaceConfigured = false;
+
+	// Configure the surface at the window's current framebuffer size. Leaves
+	// m_SurfaceConfigured unchanged if the framebuffer is empty (minimized).
+	void ConfigureSurface();
+
+	// Unconfigure the surface if needed, then release it. Does nothing if
+	// there is no surface.
+	void ReleaseSurface();
+
+	// Return the surface texture and a view of it, or a null view if there is
+	// nothing to draw into this frame.
+	std::pair<WGPUSurfaceTexture, WGPUTextureView> GetNextSurfaceViewData();
 };

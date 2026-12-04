@@ -122,6 +122,19 @@ HB::TResult<void, HB::CString> App::Initialize()
 	}
 	std::cout << "Got device: " << m_Device << std::endl;
 
+	// The surface's preferred format is the first one in its capabilities. This
+	// needs the adapter, so it is queried before the adapter is released.
+	WGPUSurfaceCapabilities capabilities = {};
+	if (wgpuSurfaceGetCapabilities(m_Surface, adapter, &capabilities) != WGPUStatus_Success || capabilities.formatCount == 0)
+	{
+		wgpuSurfaceCapabilitiesFreeMembers(capabilities);
+		wgpuAdapterRelease(adapter);
+		Terminate();
+		return HB::ResultErr("Could not get the surface capabilities!");
+	}
+	WGPUTextureFormat surfaceFormat = capabilities.formats[0];
+	wgpuSurfaceCapabilitiesFreeMembers(capabilities);
+
 	// we have our device, now we can release the adapter
 	wgpuAdapterRelease(adapter);
 
@@ -132,7 +145,122 @@ HB::TResult<void, HB::CString> App::Initialize()
 	// the queue must be released even though it belongs to the device.
 	m_Queue = wgpuDeviceGetQueue(m_Device);
 
+	// Configuration of the textures created for the underlying swap chain
+	m_SurfaceConfig = {};
+	m_SurfaceConfig.nextInChain = nullptr;
+	m_SurfaceConfig.usage = WGPUTextureUsage_RenderAttachment;
+	m_SurfaceConfig.format = surfaceFormat;
+	// And we do not need any particular view format:
+	m_SurfaceConfig.viewFormatCount = 0;
+	m_SurfaceConfig.viewFormats = nullptr;
+	m_SurfaceConfig.device = m_Device;
+	m_SurfaceConfig.presentMode = WGPUPresentMode_Fifo;
+	m_SurfaceConfig.alphaMode = WGPUCompositeAlphaMode_Auto;
+
+	// If this cannot configure yet (window minimized), GetNextSurfaceViewData()
+	// tries again each frame.
+	ConfigureSurface();
+
 	return HB::ResultOk();
+}
+
+void App::ConfigureSurface()
+{
+	if (!m_Surface)
+		return;
+
+	// The surface size is in pixels, which is larger than the window size in
+	// screen coordinates on high-DPI displays such as Retina.
+	int width = 0;
+	int height = 0;
+	glfwGetFramebufferSize(m_Window, &width, &height);
+
+	// A minimized window has an empty framebuffer, which cannot be configured
+	if (width <= 0 || height <= 0)
+		return;
+
+	m_SurfaceConfig.width = static_cast<uint32_t>(width);
+	m_SurfaceConfig.height = static_cast<uint32_t>(height);
+	wgpuSurfaceConfigure(m_Surface, &m_SurfaceConfig);
+	m_SurfaceConfigured = true;
+}
+
+void App::ReleaseSurface()
+{
+	if (!m_Surface)
+		return;
+
+	// Unconfiguring a surface that was never configured is a validation error
+	if (m_SurfaceConfigured)
+	{
+		wgpuSurfaceUnconfigure(m_Surface);
+		m_SurfaceConfigured = false;
+	}
+	wgpuSurfaceRelease(m_Surface);
+	m_Surface = nullptr;
+}
+
+std::pair<WGPUSurfaceTexture, WGPUTextureView> App::GetNextSurfaceViewData()
+{
+	// The surface is missing after it was lost, and unconfigured if configuring
+	// failed earlier (window minimized). Both are retried here, once per frame.
+	if (!m_Surface)
+		m_Surface = glfwCreateWindowWGPUSurface(m_Instance, m_Window);
+	if (!m_SurfaceConfigured)
+		ConfigureSurface();
+	if (!m_SurfaceConfigured)
+		return { {}, nullptr };
+
+	// Zero-initialized because nextInChain is read as an input chain
+	WGPUSurfaceTexture surfaceTexture = {};
+	wgpuSurfaceGetCurrentTexture(m_Surface, &surfaceTexture);
+	if (surfaceTexture.status != WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal
+		&& surfaceTexture.status != WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal)
+	{
+		// Nothing to draw into this frame. A backend may still return a texture,
+		// so release it rather than leak it.
+		if (surfaceTexture.texture)
+		{
+			wgpuTextureRelease(surfaceTexture.texture);
+			surfaceTexture.texture = nullptr;
+		}
+
+		if (surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_Outdated)
+		{
+			// The surface no longer matches the window and keeps reporting
+			// Outdated until it is configured again
+			ConfigureSurface();
+		}
+		else if (surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_Lost)
+		{
+			// A lost surface cannot be used again. It is created anew at the
+			// start of the next frame.
+			ReleaseSurface();
+		}
+		// Timeout and Error are left to the next frame to try again
+
+		return { surfaceTexture, nullptr };
+	}
+	// Zero-initialized so fields not set below (such as usage) get their defaults
+	WGPUTextureViewDescriptor viewDescriptor = {};
+	viewDescriptor.nextInChain = nullptr;
+	viewDescriptor.label = toWGPUStringView("Surface texture view");
+	viewDescriptor.format = wgpuTextureGetFormat(surfaceTexture.texture);
+	viewDescriptor.dimension = WGPUTextureViewDimension_2D;
+	viewDescriptor.baseMipLevel = 0;
+	viewDescriptor.mipLevelCount = 1;
+	viewDescriptor.baseArrayLayer = 0;
+	viewDescriptor.arrayLayerCount = 1;
+	viewDescriptor.aspect = WGPUTextureAspect_All;
+	WGPUTextureView targetView = wgpuTextureCreateView(surfaceTexture.texture, &viewDescriptor);
+
+	#ifndef WEBGPU_BACKEND_WGPU
+		// We no longer need the texture, only its view
+		// (NB: with wgpu-native, surface textures must be release after the call to wgpuSurfacePresent)
+		wgpuTextureRelease(surfaceTexture.texture);
+	#endif // WEBGPU_BACKEND_WGPU
+
+	return { surfaceTexture, targetView };
 }
 
 void App::Terminate()
@@ -145,11 +273,7 @@ void App::Terminate()
 		m_Queue = nullptr;
 	}
 
-	if (m_Surface)
-	{
-		wgpuSurfaceRelease(m_Surface);
-		m_Surface = nullptr;
-	}
+	ReleaseSurface();
 
 	if (m_Device)
 	{
@@ -176,6 +300,31 @@ void App::Terminate()
 
 void App::MainLoop()
 {
+	// Get the next target texture view
+	auto [surfaceTexture, targetView] = GetNextSurfaceViewData();
+
+	// Without a view, this frame is skipped, but events are still handled
+	// below so the window can be closed.
+	if (targetView)
+	{
+		// At the end of the frame
+		wgpuTextureViewRelease(targetView);
+#ifndef __EMSCRIPTEN__
+		wgpuSurfacePresent(m_Surface);
+#endif
+#ifdef WEBGPU_BACKEND_WGPU
+		// With wgpu-native, the surface texture is released after presenting
+		// instead of in GetNextSurfaceViewData()
+		wgpuTextureRelease(surfaceTexture.texture);
+#endif
+
+		// The surface still works but no longer matches the window well, for
+		// example after moving to a display with a different scale. It can only
+		// be configured again once this frame's texture has been presented.
+		if (surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal)
+			ConfigureSurface();
+	}
+
 	// Check whether the user clicked on the close button (and any other
 	// mouse/key event, which we don't use so far)
 #ifdef __EMSCRIPTEN__
