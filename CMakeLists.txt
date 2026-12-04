@@ -175,8 +175,8 @@ if (EMSCRIPTEN)
     # Generate a full web page rather than a simple WebAssembly module
     set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX ".html")
     # Let C++ code pause while the browser finishes asynchronous work. Needed by
-    # wgpuInstanceWaitAny with a timeout (used in requestAdapterSync and
-    # requestDeviceSync), and it also enables emscripten_sleep()
+    # wgpuInstanceWaitAny with a timeout (used in RequestAdapterSync and
+    # RequestDeviceSync), and it also enables emscripten_sleep()
     target_link_options(${PROJECT_NAME} PRIVATE -sASYNCIFY)
 endif()
 

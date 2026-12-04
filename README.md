@@ -146,7 +146,7 @@ What is different on the web:
 - The browser provides WebGPU, so Dawn is not downloaded or built. The backend is [emdawnwebgpu](https://dawn.googlesource.com/dawn/+/refs/heads/main/src/emdawnwebgpu/pkg/README.md) instead, Dawn's bindings from `webgpu.h` to the browser's JavaScript API. `WEBGPU_BACKEND` defaults to `EMDAWNWEBGPU` when configuring with `emcmake`.
 - emdawnwebgpu is downloaded from a [Dawn release](https://github.com/google/dawn/releases) into the build folder, a few hundred kilobytes. `EMDAWNWEBGPU_VERSION` in `CMakeLists.txt` picks the release. It is set to `v20260914.212600`, the release closest to where the `chromium/8059` branch was cut, so the API matches the native build.
 - GLFW comes from Emscripten (`-sUSE_GLFW=3`) instead of the [`glfw/`](glfw) folder.
-- The program is linked with `-sASYNCIFY`. Browsers finish WebGPU requests asynchronously, and this lets `wgpuInstanceWaitAny` wait for them, which `requestAdapterSync` and `requestDeviceSync` rely on.
+- The program is linked with `-sASYNCIFY`. Browsers finish WebGPU requests asynchronously, and this lets `wgpuInstanceWaitAny` wait for them, which `RequestAdapterSync` and `RequestDeviceSync` rely on.
 - Code under `#ifdef WEBGPU_BACKEND_DAWN` (the Dawn toggles) is left out. Use `WEBGPU_BACKEND_EMDAWNWEBGPU` or `__EMSCRIPTEN__` for web-only code.
 
 ## WebGPU dependency

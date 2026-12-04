@@ -4,7 +4,10 @@
 #include <cstdint>
 #include <iostream>
 
-HB::CStringView toCStringView(WGPUStringView view)
+namespace HB
+{
+
+CStringView ToCStringView(WGPUStringView view)
 {
 	if (!view.data)
 	{
@@ -12,12 +15,12 @@ HB::CStringView toCStringView(WGPUStringView view)
 	}
 	if (view.length == WGPU_STRLEN)
 	{
-		return HB::CStringView(view.data);
+		return CStringView(view.data);
 	}
-	return HB::CStringView(view.data, view.length);
+	return CStringView(view.data, view.length);
 }
 
-WGPUAdapter requestAdapterSync(WGPUInstance instance, WGPURequestAdapterOptions const* options)
+WGPUAdapter RequestAdapterSync(WGPUInstance instance, WGPURequestAdapterOptions const* options)
 {
 	// A simple structure holding the local information shared with the
 	// onAdapterRequestEnded callback.
@@ -45,7 +48,7 @@ WGPUAdapter requestAdapterSync(WGPUInstance instance, WGPURequestAdapterOptions 
 			}
 			else
 			{
-				std::cout << "Could not get WebGPU adapter: " << toCStringView(message) << std::endl;
+				std::cout << "Could not get WebGPU adapter: " << ToCStringView(message) << std::endl;
 			}
 			userData.requestEnded = true;
 		};
@@ -83,7 +86,7 @@ WGPUAdapter requestAdapterSync(WGPUInstance instance, WGPURequestAdapterOptions 
 	return userData.adapter;
 }
 
-void inspectAdapter(WGPUAdapter adapter)
+void InspectAdapter(WGPUAdapter adapter)
 {
 	WGPULimits limits = {};
 	limits.nextInChain = nullptr;
@@ -122,11 +125,11 @@ void inspectAdapter(WGPUAdapter adapter)
 	{
 		std::cout << "Adapter info:" << std::endl;
 		std::cout << " - vendorID: " << info.vendorID << std::endl;
-		std::cout << " - vendor: " << toCStringView(info.vendor) << std::endl;
-		std::cout << " - architecture: " << toCStringView(info.architecture) << std::endl;
+		std::cout << " - vendor: " << ToCStringView(info.vendor) << std::endl;
+		std::cout << " - architecture: " << ToCStringView(info.architecture) << std::endl;
 		std::cout << " - deviceID: " << info.deviceID << std::endl;
-		std::cout << " - device: " << toCStringView(info.device) << std::endl;
-		std::cout << " - description: " << toCStringView(info.description) << std::endl;
+		std::cout << " - device: " << ToCStringView(info.device) << std::endl;
+		std::cout << " - description: " << ToCStringView(info.description) << std::endl;
 		std::cout << std::hex;
 		std::cout << " - adapterType: 0x" << info.adapterType << std::endl;
 		std::cout << " - backendType: 0x" << info.backendType << std::endl;
@@ -135,7 +138,7 @@ void inspectAdapter(WGPUAdapter adapter)
 	}
 }
 
-WGPUDevice requestDeviceSync(WGPUInstance instance, WGPUAdapter adapter, WGPUDeviceDescriptor const* descriptor)
+WGPUDevice RequestDeviceSync(WGPUInstance instance, WGPUAdapter adapter, WGPUDeviceDescriptor const* descriptor)
 {
 	struct UserData
 	{
@@ -153,7 +156,7 @@ WGPUDevice requestDeviceSync(WGPUInstance instance, WGPUAdapter adapter, WGPUDev
 			}
 			else
 			{
-				std::cout << "Could not get WebGPU device: " << toCStringView(message) << std::endl;
+				std::cout << "Could not get WebGPU device: " << ToCStringView(message) << std::endl;
 			}
 			userData.requestEnded = true;
 		};
@@ -185,7 +188,7 @@ WGPUDevice requestDeviceSync(WGPUInstance instance, WGPUAdapter adapter, WGPUDev
 	return userData.device;
 }
 
-void inspectDevice(WGPUDevice device)
+void InspectDevice(WGPUDevice device)
 {
 	// As for the adapter, the array is owned by WebGPU and must be freed with
 	// wgpuSupportedFeaturesFreeMembers.
@@ -215,3 +218,5 @@ void inspectDevice(WGPUDevice device)
 		std::cout << " - maxTextureArrayLayers: " << limits.maxTextureArrayLayers << std::endl;
 	}
 }
+
+} // namespace HB

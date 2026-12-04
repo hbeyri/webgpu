@@ -27,18 +27,18 @@ int main(int, char**)
 	// The encoder records commands on the CPU side
 	WGPUCommandEncoderDescriptor encoderDesc = {};
 	encoderDesc.nextInChain = nullptr;
-	encoderDesc.label = toWGPUStringView("My command encoder");
+	encoderDesc.label = HB::ToWGPUStringView("My command encoder");
 	WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(app.GetDevice(), &encoderDesc);
 
 	// Debug markers label points in the command stream for GPU debugging tools
-	wgpuCommandEncoderInsertDebugMarker(encoder, toWGPUStringView("Do one thing"));
-	wgpuCommandEncoderInsertDebugMarker(encoder, toWGPUStringView("Do another thing"));
+	wgpuCommandEncoderInsertDebugMarker(encoder, HB::ToWGPUStringView("Do one thing"));
+	wgpuCommandEncoderInsertDebugMarker(encoder, HB::ToWGPUStringView("Do another thing"));
 
 	// Finishing the encoder turns what it recorded into a command buffer. The
 	// encoder cannot be used after this, so it can be released right away.
 	WGPUCommandBufferDescriptor commandBufferDesc = {};
 	commandBufferDesc.nextInChain = nullptr;
-	commandBufferDesc.label = toWGPUStringView("My command buffer");
+	commandBufferDesc.label = HB::ToWGPUStringView("My command buffer");
 	WGPUCommandBuffer commandBuffer = wgpuCommandEncoderFinish(encoder, &commandBufferDesc);
 	wgpuCommandEncoderRelease(encoder); // release encoder after it's finished
 
