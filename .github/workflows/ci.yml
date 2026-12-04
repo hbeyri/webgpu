@@ -103,11 +103,28 @@ jobs:
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
+      EMSCRIPTEN_VERSION: 7.0.0
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Ninja and Emscripten
-        run: brew install ninja emscripten
+      - name: Install Ninja
+        run: brew install ninja
+
+      # Emscripten from emsdk at a fixed version, not Homebrew's newest: a new
+      # Emscripten can stop the emdawnwebgpu port (pinned in CMakeLists.txt)
+      # from compiling, as 7.0.1 did with v20260914.212600.
+      - name: Install Emscripten ${{ env.EMSCRIPTEN_VERSION }}
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          cd "$RUNNER_TEMP/emsdk"
+          ./emsdk install "$EMSCRIPTEN_VERSION"
+          ./emsdk activate "$EMSCRIPTEN_VERSION"
+          source ./emsdk_env.sh
+          echo "EMSDK=$EMSDK" >> "$GITHUB_ENV"
+          echo "EMSDK_NODE=$EMSDK_NODE" >> "$GITHUB_ENV"
+          echo "$EMSDK" >> "$GITHUB_PATH"
+          echo "$EMSDK/upstream/emscripten" >> "$GITHUB_PATH"
+          dirname "$EMSDK_NODE" >> "$GITHUB_PATH"
 
       - name: Configure
         run: emcmake cmake --preset web-release
