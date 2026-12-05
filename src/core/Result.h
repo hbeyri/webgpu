@@ -1,9 +1,9 @@
 #pragma once
 
 #include "Abort.h"
+#include "Optional.h"
 
 #include <concepts>
-#include <optional>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -234,42 +234,39 @@ public:
 
 	constexpr bool IsOk() const
 	{
-		return !m_Error.has_value();
+		return !m_Error.HasValue();
 	}
 
 	constexpr bool IsErr() const
 	{
-		return m_Error.has_value();
+		return m_Error.HasValue();
 	}
 
 	// The error. Stops the program if it holds no error.
 	constexpr ErrorType& GetError() &
 	{
-		CheckIsErr();
-		return *m_Error;
+		return m_Error.GetValue();
 	}
 
 	constexpr ErrorType const& GetError() const&
 	{
-		CheckIsErr();
-		return *m_Error;
+		return m_Error.GetValue();
 	}
 
 	constexpr ErrorType GetError() &&
 	{
-		CheckIsErr();
-		return std::move(*m_Error);
+		return std::move(m_Error).GetValue();
 	}
 
 	// A pointer to the error, or nullptr if it holds no error
 	constexpr ErrorType* TryGetError() &
 	{
-		return m_Error ? &*m_Error : nullptr;
+		return m_Error.TryGetValue();
 	}
 
 	constexpr ErrorType const* TryGetError() const&
 	{
-		return m_Error ? &*m_Error : nullptr;
+		return m_Error.TryGetValue();
 	}
 
 	// The pointer would outlive a temporary TResult
@@ -286,19 +283,13 @@ public:
 		requires Result::Internals::EqualityComparableTo<ErrorType, G>
 	friend constexpr bool operator==(TResult const& result, ResultErr<G> const& err)
 	{
-		return result.IsErr() && *result.m_Error == err.m_Error;
+		return result.m_Error == err.m_Error;
 	}
 
 private:
-	constexpr void CheckIsErr() const
-	{
-		if (IsOk())
-		{
-			Abort();
-		}
-	}
-
-	std::optional<ErrorType> m_Error;
+	// Empty for success. GetValue on it stops the program, as GetError should
+	// when there is no error.
+	TOptional<ErrorType> m_Error;
 };
 
 } // namespace HB

@@ -118,6 +118,7 @@ set(WEBGPUAPP_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/App.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/Abort.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/Array.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/core/Optional.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/Pair.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/Result.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/SmallArray.cpp"
