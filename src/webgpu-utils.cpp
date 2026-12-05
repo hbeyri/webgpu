@@ -26,8 +26,8 @@ WGPUAdapter RequestAdapterSync(WGPUInstance instance, WGPURequestAdapterOptions 
 	// onAdapterRequestEnded callback.
 	struct UserData
 	{
-		WGPUAdapter adapter = nullptr;
-		bool requestEnded = false;
+		WGPUAdapter m_Adapter = nullptr;
+		bool m_RequestEnded = false;
 	};
 	UserData userData;
 
@@ -44,13 +44,13 @@ WGPUAdapter RequestAdapterSync(WGPUInstance instance, WGPURequestAdapterOptions 
 			UserData& userData = *reinterpret_cast<UserData*>(pUserData);
 			if (status == WGPURequestAdapterStatus_Success)
 			{
-				userData.adapter = adapter;
+				userData.m_Adapter = adapter;
 			}
 			else
 			{
 				std::cout << "Could not get WebGPU adapter: " << ToCStringView(message) << std::endl;
 			}
-			userData.requestEnded = true;
+			userData.m_RequestEnded = true;
 		};
 
 	// The callback and its user data are now passed together in a struct.
@@ -81,9 +81,9 @@ WGPUAdapter RequestAdapterSync(WGPUInstance instance, WGPURequestAdapterOptions 
 		std::cout << "Waiting for the adapter request failed" << std::endl;
 	}
 
-	assert(userData.requestEnded);
+	assert(userData.m_RequestEnded);
 
-	return userData.adapter;
+	return userData.m_Adapter;
 }
 
 void InspectAdapter(WGPUAdapter adapter)
@@ -142,8 +142,8 @@ WGPUDevice RequestDeviceSync(WGPUInstance instance, WGPUAdapter adapter, WGPUDev
 {
 	struct UserData
 	{
-		WGPUDevice device = nullptr;
-		bool requestEnded = false;
+		WGPUDevice m_Device = nullptr;
+		bool m_RequestEnded = false;
 	};
 	UserData userData;
 
@@ -152,13 +152,13 @@ WGPUDevice RequestDeviceSync(WGPUInstance instance, WGPUAdapter adapter, WGPUDev
 			UserData& userData = *reinterpret_cast<UserData*>(pUserData);
 			if (status == WGPURequestDeviceStatus_Success)
 			{
-				userData.device = device;
+				userData.m_Device = device;
 			}
 			else
 			{
 				std::cout << "Could not get WebGPU device: " << ToCStringView(message) << std::endl;
 			}
-			userData.requestEnded = true;
+			userData.m_RequestEnded = true;
 		};
 
 	WGPURequestDeviceCallbackInfo callbackInfo = {};
@@ -183,9 +183,9 @@ WGPUDevice RequestDeviceSync(WGPUInstance instance, WGPUAdapter adapter, WGPUDev
 		std::cout << "Waiting for the device request failed" << std::endl;
 	}
 
-	assert(userData.requestEnded);
+	assert(userData.m_RequestEnded);
 
-	return userData.device;
+	return userData.m_Device;
 }
 
 void InspectDevice(WGPUDevice device)

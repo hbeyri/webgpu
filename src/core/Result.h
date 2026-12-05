@@ -39,11 +39,11 @@ class TResult;
 template <typename ValueType>
 struct ResultOk
 {
-	constexpr explicit ResultOk(ValueType v) : value(std::move(v))
+	constexpr explicit ResultOk(ValueType v) : m_Value(std::move(v))
 	{
 	}
 
-	ValueType value;
+	ValueType m_Value;
 };
 
 // Success without a value, for TResult<void, ErrorType>: `return ResultOk();`
@@ -58,11 +58,11 @@ ResultOk() -> ResultOk<void>;
 template <typename ErrorType>
 struct ResultErr
 {
-	constexpr explicit ResultErr(ErrorType e) : error(std::move(e))
+	constexpr explicit ResultErr(ErrorType e) : m_Error(std::move(e))
 	{
 	}
 
-	ErrorType error;
+	ErrorType m_Error;
 };
 
 namespace Result::Internals
@@ -86,13 +86,13 @@ public:
 	// ResultErr("text") works for a std::string error.
 	template <typename U>
 		requires std::constructible_from<ValueType, U>
-	constexpr TResult(ResultOk<U> ok) : m_Storage(std::in_place_index<0>, std::move(ok.value))
+	constexpr TResult(ResultOk<U> ok) : m_Storage(std::in_place_index<0>, std::move(ok.m_Value))
 	{
 	}
 
 	template <typename G>
 		requires std::constructible_from<ErrorType, G>
-	constexpr TResult(ResultErr<G> err) : m_Storage(std::in_place_index<1>, std::move(err.error))
+	constexpr TResult(ResultErr<G> err) : m_Storage(std::in_place_index<1>, std::move(err.m_Error))
 	{
 	}
 
@@ -183,14 +183,14 @@ public:
 		requires Result::Internals::EqualityComparableTo<ValueType, U>
 	friend constexpr bool operator==(TResult const& result, ResultOk<U> const& ok)
 	{
-		return result.IsOk() && std::get<0>(result.m_Storage) == ok.value;
+		return result.IsOk() && std::get<0>(result.m_Storage) == ok.m_Value;
 	}
 
 	template <typename G>
 		requires Result::Internals::EqualityComparableTo<ErrorType, G>
 	friend constexpr bool operator==(TResult const& result, ResultErr<G> const& err)
 	{
-		return result.IsErr() && std::get<1>(result.m_Storage) == err.error;
+		return result.IsErr() && std::get<1>(result.m_Storage) == err.m_Error;
 	}
 
 private:
@@ -228,7 +228,7 @@ public:
 
 	template <typename G>
 		requires std::constructible_from<ErrorType, G>
-	constexpr TResult(ResultErr<G> err) : m_Error(std::in_place, std::move(err.error))
+	constexpr TResult(ResultErr<G> err) : m_Error(std::in_place, std::move(err.m_Error))
 	{
 	}
 
@@ -286,7 +286,7 @@ public:
 		requires Result::Internals::EqualityComparableTo<ErrorType, G>
 	friend constexpr bool operator==(TResult const& result, ResultErr<G> const& err)
 	{
-		return result.IsErr() && *result.m_Error == err.error;
+		return result.IsErr() && *result.m_Error == err.m_Error;
 	}
 
 private:

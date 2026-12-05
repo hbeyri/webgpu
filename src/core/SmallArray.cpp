@@ -22,17 +22,17 @@ namespace HB::SmallArray::Internals
 	{
 		static inline int s_Alive = 0;
 
-		explicit Counted(int v = 0) : value(v)
+		explicit Counted(int v = 0) : m_Value(v)
 		{
 			++s_Alive;
 		}
 
-		Counted(Counted const& other) : value(other.value)
+		Counted(Counted const& other) : m_Value(other.m_Value)
 		{
 			++s_Alive;
 		}
 
-		Counted(Counted&& other) noexcept : value(other.value)
+		Counted(Counted&& other) noexcept : m_Value(other.m_Value)
 		{
 			++s_Alive;
 		}
@@ -45,12 +45,12 @@ namespace HB::SmallArray::Internals
 			--s_Alive;
 		}
 
-		int value;
+		int m_Value;
 	};
 
 	struct alignas(32) Aligned
 	{
-		int value = 0;
+		int m_Value = 0;
 	};
 
 	// True if pointer points inside object, which is where the inline
