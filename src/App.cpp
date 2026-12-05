@@ -200,7 +200,7 @@ void App::ReleaseSurface()
 	m_Surface = nullptr;
 }
 
-std::pair<WGPUSurfaceTexture, WGPUTextureView> App::GetNextSurfaceViewData()
+HB::TPair<WGPUSurfaceTexture, WGPUTextureView> App::GetNextSurfaceViewData()
 {
 	// The surface is missing after it was lost, and unconfigured if configuring
 	// failed earlier (window minimized). Both are retried here, once per frame.

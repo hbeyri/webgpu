@@ -1,12 +1,11 @@
 #pragma once
 
+#include "core/Pair.h"
 #include "core/Result.h"
 #include "core/String.h"
 
 #include <webgpu/webgpu.h>
 #include <GLFW/glfw3.h>
-
-#include <utility>
 
 class App
 {
@@ -51,5 +50,5 @@ private:
 
 	// Return the surface texture and a view of it, or a null view if there is
 	// nothing to draw into this frame.
-	std::pair<WGPUSurfaceTexture, WGPUTextureView> GetNextSurfaceViewData();
+	HB::TPair<WGPUSurfaceTexture, WGPUTextureView> GetNextSurfaceViewData();
 };
