@@ -147,6 +147,13 @@ function(webgpuapp_set_warnings target)
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor
             -Wno-missing-braces -Wno-switch)
     endif()
+    # GCC's -Wstringop-overflow gives false positives in optimized builds: in
+    # the CString tests, GCC 15 warns about TArrayBase moving chars into a
+    # 2-byte allocation on a path that can't happen, since the array only
+    # reallocates to grow
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        target_compile_options(${target} PRIVATE -Wno-stringop-overflow)
+    endif()
 endfunction()
 webgpuapp_set_warnings(${PROJECT_NAME})
 

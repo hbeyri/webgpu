@@ -293,14 +293,6 @@ namespace Array::Internals
 		// elements, and frees the old memory if it was on the heap
 		void MoveElementsTo(T* newData, SizeType newCapacity)
 		{
-			// Never true: the capacity only grows, and the size is never above
-			// it. Checked so that the compiler knows it too. Otherwise GCC's
-			// -Wstringop-overflow warns about moving more elements than newData
-			// holds, on paths where it can't tell that the size fits.
-			if (m_Size > newCapacity)
-			{
-				Abort();
-			}
 			std::uninitialized_move_n(m_Data, m_Size, newData);
 			std::destroy_n(m_Data, m_Size);
 			FreeMemory();
