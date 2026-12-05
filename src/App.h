@@ -35,6 +35,12 @@ private:
 	WGPUSurfaceConfiguration m_SurfaceConfig = {};
 	// True between a successful wgpuSurfaceConfigure and wgpuSurfaceUnconfigure
 	bool m_SurfaceConfigured = false;
+	// Draws the triangle into the surface texture
+	WGPURenderPipeline m_Pipeline = nullptr;
+
+	// Create m_Pipeline, or return the WebGPU error message if creating it or
+	// its shader failed. Needs the device and the surface format.
+	HB::TResult<void, HB::CString> InitializePipeline();
 
 	// Configure the surface at the window's current framebuffer size. Leaves
 	// m_SurfaceConfigured unchanged if the framebuffer is empty (minimized).

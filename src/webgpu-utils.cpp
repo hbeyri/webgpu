@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstdint>
 #include <iostream>
+#include <utility>
 
 namespace HB
 {
@@ -186,6 +187,55 @@ WGPUDevice RequestDeviceSync(WGPUInstance instance, WGPUAdapter adapter, WGPUDev
 	assert(userData.m_RequestEnded);
 
 	return userData.m_Device;
+}
+
+TResult<void, CString> PopErrorScopeSync(WGPUInstance instance, WGPUDevice device)
+{
+	struct UserData
+	{
+		WGPUPopErrorScopeStatus m_Status = {};
+		WGPUErrorType m_Type = WGPUErrorType_NoError;
+		// Copied in the callback: the message is only valid during the call
+		CString m_Message;
+		bool m_PopEnded = false;
+	};
+	UserData userData;
+
+	auto onPopEnded = [](WGPUPopErrorScopeStatus status, WGPUErrorType type, WGPUStringView message, void* pUserData, void* /* pUserData2 */)
+		{
+			UserData& userData = *reinterpret_cast<UserData*>(pUserData);
+			userData.m_Status = status;
+			userData.m_Type = type;
+			userData.m_Message = CString(ToCStringView(message));
+			userData.m_PopEnded = true;
+		};
+
+	WGPUPopErrorScopeCallbackInfo callbackInfo = {};
+	callbackInfo.nextInChain = nullptr;
+	callbackInfo.mode = WGPUCallbackMode_WaitAnyOnly;
+	callbackInfo.callback = onPopEnded;
+	callbackInfo.userdata1 = &userData;
+	callbackInfo.userdata2 = nullptr;
+
+	WGPUFuture future = wgpuDevicePopErrorScope(device, callbackInfo);
+
+	WGPUFutureWaitInfo waitInfo = {};
+	waitInfo.future = future;
+	waitInfo.completed = false;
+	WGPUWaitStatus waitStatus = wgpuInstanceWaitAny(instance, 1, &waitInfo, UINT64_MAX);
+	if (waitStatus != WGPUWaitStatus_Success || !userData.m_PopEnded)
+	{
+		return ResultErr("Waiting for the error scope failed");
+	}
+
+	// Either the pop itself failed (for example, the scope stack was empty) or
+	// the scope captured an error. The message describes whichever happened.
+	if (userData.m_Status != WGPUPopErrorScopeStatus_Success || userData.m_Type != WGPUErrorType_NoError)
+	{
+		return ResultErr(std::move(userData.m_Message));
+	}
+
+	return ResultOk();
 }
 
 void InspectDevice(WGPUDevice device)

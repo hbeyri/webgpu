@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/Result.h"
+#include "core/String.h"
 #include "core/StringView.h"
 
 #include <webgpu/webgpu.h>
@@ -39,6 +41,16 @@ WGPUAdapter RequestAdapterSync(WGPUInstance instance, WGPURequestAdapterOptions 
  * request to complete.
  */
 WGPUDevice RequestDeviceSync(WGPUInstance instance, WGPUAdapter adapter, WGPUDeviceDescriptor const* descriptor);
+
+/**
+ * Pop the device's innermost error scope (from wgpuDevicePushErrorScope) and
+ * wait for its result. Returns the message of the error the scope caught, or
+ * Ok if it caught none. Failing to pop the scope is also returned as an error.
+ *
+ * WebGPU objects whose creation fails are not null but invalid, so an error
+ * scope is how to find out that creating one failed.
+ */
+TResult<void, CString> PopErrorScopeSync(WGPUInstance instance, WGPUDevice device);
 
 // Print the limits, features and properties of an adapter
 void InspectAdapter(WGPUAdapter adapter);

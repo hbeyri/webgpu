@@ -8,6 +8,35 @@
 
 #include <iostream>
 
+namespace HB::App::Internals
+{
+
+// WGSL source of the triangle's shaders. The vertex shader has no vertex
+// buffer: it picks a hard-coded position from the index of the vertex.
+constexpr char ShaderSource[] = R"(
+@vertex
+fn vs_main(@builtin(vertex_index) in_vertex_index: u32) -> @builtin(position) vec4f {
+	var p = vec2f(0.0, 0.0);
+	if (in_vertex_index == 0u) {
+		p = vec2f(-0.5, -0.5);
+	} else if (in_vertex_index == 1u) {
+		p = vec2f(0.5, -0.5);
+	} else {
+		p = vec2f(0.0, 0.5);
+	}
+	return vec4f(p, 0.0, 1.0);
+}
+
+@fragment
+fn fs_main() -> @location(0) vec4f {
+	return vec4f(0.0, 0.4, 1.0, 1.0);
+}
+)";
+
+} // namespace HB::App::Internals
+
+using HB::App::Internals::ShaderSource;
+
 HB::TResult<void, HB::CString> App::Initialize()
 {
 	if (!glfwInit())
@@ -161,7 +190,108 @@ HB::TResult<void, HB::CString> App::Initialize()
 	// tries again each frame.
 	ConfigureSurface();
 
+	auto pipelineResult = InitializePipeline();
+	if (pipelineResult.IsErr())
+	{
+		std::cout << "Render pipeline error: " << pipelineResult.GetError().GetView() << std::endl;
+		Terminate();
+		return HB::ResultErr("Could not create the render pipeline!");
+	}
+
 	return HB::ResultOk();
+}
+
+HB::TResult<void, HB::CString> App::InitializePipeline()
+{
+	// A failed creation returns an invalid object rather than null, so errors
+	// (such as a WGSL compilation error) are caught with an error scope instead
+	wgpuDevicePushErrorScope(m_Device, WGPUErrorFilter_Validation);
+
+	// The WGSL source is given through a chained struct, since a shader module
+	// can also be created from other kinds of source on some backends
+	WGPUShaderSourceWGSL shaderCodeDesc = {};
+	shaderCodeDesc.chain.next = nullptr;
+	shaderCodeDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+	shaderCodeDesc.code = HB::ToWGPUStringView(ShaderSource);
+
+	WGPUShaderModuleDescriptor shaderDesc = {};
+	// Must point to the WGSL source, not be null
+	shaderDesc.nextInChain = &shaderCodeDesc.chain;
+	shaderDesc.label = HB::ToWGPUStringView("Triangle shader");
+	WGPUShaderModule shaderModule = wgpuDeviceCreateShaderModule(m_Device, &shaderDesc);
+
+	WGPURenderPipelineDescriptor pipelineDesc = {};
+	pipelineDesc.nextInChain = nullptr;
+	pipelineDesc.label = HB::ToWGPUStringView("Triangle pipeline");
+
+	// Vertex stage. There is no vertex buffer: the positions are in the shader.
+	pipelineDesc.vertex.nextInChain = nullptr;
+	pipelineDesc.vertex.module = shaderModule;
+	pipelineDesc.vertex.entryPoint = HB::ToWGPUStringView("vs_main");
+	pipelineDesc.vertex.constantCount = 0;
+	pipelineDesc.vertex.constants = nullptr;
+	pipelineDesc.vertex.bufferCount = 0;
+	pipelineDesc.vertex.buffers = nullptr;
+
+	// Each group of 3 vertices is a separate triangle
+	pipelineDesc.primitive.nextInChain = nullptr;
+	pipelineDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;
+	// Only used with strip topologies and index buffers
+	pipelineDesc.primitive.stripIndexFormat = WGPUIndexFormat_Undefined;
+	// A triangle whose vertices go counter-clockwise on screen faces the camera
+	pipelineDesc.primitive.frontFace = WGPUFrontFace_CCW;
+	// Draw both faces of each triangle. Culling one face is a later
+	// optimization, once the geometry is known to be oriented correctly.
+	pipelineDesc.primitive.cullMode = WGPUCullMode_None;
+	pipelineDesc.primitive.unclippedDepth = false;
+
+	// How the fragment's color is mixed with what is already in the target:
+	// the usual alpha blending for the color, and the target's alpha is kept
+	WGPUBlendState blendState = {};
+	blendState.color.srcFactor = WGPUBlendFactor_SrcAlpha;
+	blendState.color.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
+	blendState.color.operation = WGPUBlendOperation_Add;
+	blendState.alpha.srcFactor = WGPUBlendFactor_Zero;
+	blendState.alpha.dstFactor = WGPUBlendFactor_One;
+	blendState.alpha.operation = WGPUBlendOperation_Add;
+
+	// The one color output of the fragment shader, @location(0), goes to the
+	// surface texture, so its format must match the surface's
+	WGPUColorTargetState colorTarget = {};
+	colorTarget.nextInChain = nullptr;
+	colorTarget.format = m_SurfaceConfig.format;
+	colorTarget.blend = &blendState;
+	colorTarget.writeMask = WGPUColorWriteMask_All;
+
+	WGPUFragmentState fragmentState = {};
+	fragmentState.nextInChain = nullptr;
+	fragmentState.module = shaderModule;
+	fragmentState.entryPoint = HB::ToWGPUStringView("fs_main");
+	fragmentState.constantCount = 0;
+	fragmentState.constants = nullptr;
+	fragmentState.targetCount = 1;
+	fragmentState.targets = &colorTarget;
+	pipelineDesc.fragment = &fragmentState;
+
+	// No depth buffer yet
+	pipelineDesc.depthStencil = nullptr;
+
+	// One sample per pixel (no multisampling), and every sample is used
+	pipelineDesc.multisample.nextInChain = nullptr;
+	pipelineDesc.multisample.count = 1;
+	pipelineDesc.multisample.mask = ~0u;
+	pipelineDesc.multisample.alphaToCoverageEnabled = false;
+
+	// The shaders use no resources (buffers, textures) yet, so the layout can
+	// be left for the backend to work out from them
+	pipelineDesc.layout = nullptr;
+
+	m_Pipeline = wgpuDeviceCreateRenderPipeline(m_Device, &pipelineDesc);
+
+	// The pipeline holds what it needs from the shader module
+	wgpuShaderModuleRelease(shaderModule);
+
+	return HB::PopErrorScopeSync(m_Instance, m_Device);
 }
 
 void App::ConfigureSurface()
@@ -267,6 +397,12 @@ void App::Terminate()
 {
 	// Each handle is reset to null after release, so this works after a
 	// partial Initialize() and does nothing when called a second time.
+	if (m_Pipeline)
+	{
+		wgpuRenderPipelineRelease(m_Pipeline);
+		m_Pipeline = nullptr;
+	}
+
 	if (m_Queue)
 	{
 		wgpuQueueRelease(m_Queue);
@@ -314,7 +450,7 @@ void App::MainLoop()
 		WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(m_Device, &encoderDesc);
 
 		// The render pass draws into the surface texture. Its load op clears
-		// the texture to a single color, which is all this frame does for now.
+		// the texture to a single color before the triangle is drawn over it.
 		WGPURenderPassColorAttachment renderPassColorAttachment = {};
 		renderPassColorAttachment.nextInChain = nullptr;
 		renderPassColorAttachment.view = targetView;
@@ -337,7 +473,10 @@ void App::MainLoop()
 		renderPassDesc.timestampWrites = nullptr;
 
 		WGPURenderPassEncoder renderPass = wgpuCommandEncoderBeginRenderPass(encoder, &renderPassDesc);
-		// Use the render pass here (nothing to draw yet besides the clear)
+		// Draw the triangle: 3 vertices, 1 instance, starting at vertex 0 and
+		// instance 0. The vertex shader gets the index of each vertex.
+		wgpuRenderPassEncoderSetPipeline(renderPass, m_Pipeline);
+		wgpuRenderPassEncoderDraw(renderPass, 3, 1, 0, 0);
 		wgpuRenderPassEncoderEnd(renderPass);
 		wgpuRenderPassEncoderRelease(renderPass);
 
