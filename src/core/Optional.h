@@ -311,18 +311,20 @@ private:
 // TOptional, which can make the compiler check a constraint that depends on
 // itself.
 
+// The comparisons check HasValue rather than comparing TryGetValue's pointer
+// with nullptr: GCC doesn't allow comparing the address of a member of the
+// union that holds the value with nullptr at compile time.
+
 // Two TOptionals are equal when both are empty, or both hold equal values
 template <typename ValueType>
 	requires Optional::Internals::EqualityComparableTo<ValueType, ValueType>
 constexpr bool operator==(TOptional<ValueType> const& a, TOptional<ValueType> const& b)
 {
-	ValueType const* aValue = a.TryGetValue();
-	ValueType const* bValue = b.TryGetValue();
-	if (aValue == nullptr || bValue == nullptr)
+	if (!a.HasValue() || !b.HasValue())
 	{
-		return aValue == bValue;
+		return a.HasValue() == b.HasValue();
 	}
-	return *aValue == *bValue;
+	return a.GetValue() == b.GetValue();
 }
 
 // A TOptional equals a value when it holds a value equal to it
@@ -330,8 +332,7 @@ template <typename ValueType, typename U>
 	requires(!Optional::Internals::TIsOptional<U>::value) && Optional::Internals::EqualityComparableTo<ValueType, U>
 constexpr bool operator==(TOptional<ValueType> const& optional, U const& value)
 {
-	ValueType const* optionalValue = optional.TryGetValue();
-	return optionalValue != nullptr && *optionalValue == value;
+	return optional.HasValue() && optional.GetValue() == value;
 }
 
 // `HB::TOptional optional = 3;` is a TOptional<int>
