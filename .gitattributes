@@ -1,0 +1,4 @@
+# Check out patches exactly as committed, with LF line endings, even where
+# Git converts text files to CRLF (core.autocrlf on Windows). git apply would
+# otherwise fail to apply them to the Dawn source.
+*.patch -text
