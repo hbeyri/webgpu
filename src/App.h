@@ -7,12 +7,15 @@
 #include <webgpu/webgpu.h>
 #include <GLFW/glfw3.h>
 
-class App
+namespace HB
+{
+
+class CApp
 {
 public:
 	// Initialize everything, or return an error message if something failed.
 	// On failure, everything that was already initialized is released.
-	HB::TResult<void, HB::CString> Initialize();
+	TResult<void, CString> Initialize();
 
 	// Uninitialize everything that was initialized. Safe to call after a
 	// failed or partial Initialize(), and safe to call more than once.
@@ -40,7 +43,7 @@ private:
 
 	// Create m_Pipeline, or return the WebGPU error message if creating it or
 	// its shader failed. Needs the device and the surface format.
-	HB::TResult<void, HB::CString> InitializePipeline();
+	TResult<void, CString> InitializePipeline();
 
 	// Configure the surface at the window's current framebuffer size. Leaves
 	// m_SurfaceConfigured unchanged if the framebuffer is empty (minimized).
@@ -52,5 +55,7 @@ private:
 
 	// Return the surface texture and a view of it, or a null view if there is
 	// nothing to draw into this frame.
-	HB::TPair<WGPUSurfaceTexture, WGPUTextureView> GetNextSurfaceViewData();
+	TPair<WGPUSurfaceTexture, WGPUTextureView> GetNextSurfaceViewData();
 };
+
+} // namespace HB

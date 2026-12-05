@@ -9,7 +9,7 @@
 
 int main(int, char**)
 {
-	App app;
+	HB::CApp app;
 	auto init_result = app.Initialize();
 	if(init_result.IsErr())
 	{
@@ -23,7 +23,7 @@ int main(int, char**)
 	// call never returns, which keeps `app` alive. The page has no close
 	// button, so Terminate() is not called on the web.
 	emscripten_set_main_loop_arg(
-		[](void* userData) { static_cast<App*>(userData)->MainLoop(); },
+		[](void* userData) { static_cast<HB::CApp*>(userData)->MainLoop(); },
 		&app, 0, true);
 #else
 	while (app.IsRunning())

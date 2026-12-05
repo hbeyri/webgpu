@@ -8,7 +8,10 @@
 
 #include <iostream>
 
-namespace HB::App::Internals
+namespace HB
+{
+
+namespace App::Internals
 {
 
 // WGSL source of the triangle's shaders. The vertex shader has no vertex
@@ -33,15 +36,15 @@ fn fs_main() -> @location(0) vec4f {
 }
 )";
 
-} // namespace HB::App::Internals
+} // namespace App::Internals
 
-using HB::App::Internals::ShaderSource;
+using App::Internals::ShaderSource;
 
-HB::TResult<void, HB::CString> App::Initialize()
+TResult<void, CString> CApp::Initialize()
 {
 	if (!glfwInit())
 	{
-		return HB::ResultErr("Could not initialize GLFW!");
+		return ResultErr("Could not initialize GLFW!");
 	}
 
 	// Create the window
@@ -52,7 +55,7 @@ HB::TResult<void, HB::CString> App::Initialize()
 	if (!m_Window)
 	{
 		Terminate();
-		return HB::ResultErr("Could not open window!");
+		return ResultErr("Could not open window!");
 	}
 
 	// We create a descriptor
@@ -70,7 +73,7 @@ HB::TResult<void, HB::CString> App::Initialize()
 	if (!m_Instance)
 	{
 		Terminate();
-		return HB::ResultErr("Could not initialize WebGPU!");
+		return ResultErr("Could not initialize WebGPU!");
 	}
 
 	// Display the object (WGPUInstance is a simple pointer, it may be
@@ -82,35 +85,35 @@ HB::TResult<void, HB::CString> App::Initialize()
 	if (!m_Surface)
 	{
 		Terminate();
-		return HB::ResultErr("Could not create a WebGPU surface!");
+		return ResultErr("Could not create a WebGPU surface!");
 	}
 
 	std::cout << "Requesting adapter..." << std::endl;
 	WGPURequestAdapterOptions adapterOpts = {};
 	adapterOpts.nextInChain = nullptr;
 	adapterOpts.compatibleSurface = m_Surface;
-	WGPUAdapter adapter = HB::RequestAdapterSync(m_Instance, &adapterOpts);
+	WGPUAdapter adapter = RequestAdapterSync(m_Instance, &adapterOpts);
 
 	// The request can fail (e.g. no supported GPU), in which case adapter is null
 	if (!adapter)
 	{
 		Terminate();
-		return HB::ResultErr("Could not get a WebGPU adapter!");
+		return ResultErr("Could not get a WebGPU adapter!");
 	}
 	std::cout << "Got adapter: " << adapter << std::endl;
 
 	// Display some information about the adapter
-	HB::InspectAdapter(adapter);
+	InspectAdapter(adapter);
 
 	std::cout << "Requesting device..." << std::endl;
 
 	WGPUDeviceDescriptor deviceDesc = {};
 	deviceDesc.nextInChain = nullptr;
-	deviceDesc.label = HB::ToWGPUStringView("My Device"); // anything works here, that's your call
+	deviceDesc.label = ToWGPUStringView("My Device"); // anything works here, that's your call
 	deviceDesc.requiredFeatureCount = 0; // we do not require any specific feature
 	deviceDesc.requiredLimits = nullptr; // we do not require any specific limit (Default limits are minimal limits)
 	deviceDesc.defaultQueue.nextInChain = nullptr;
-	deviceDesc.defaultQueue.label = HB::ToWGPUStringView("The default queue");
+	deviceDesc.defaultQueue.label = ToWGPUStringView("The default queue");
 	// Called when the device stops being usable, which includes releasing it at
 	// the end of the program. AllowSpontaneous lets it run whenever that happens,
 	// since nothing is waiting on a device loss with wgpuInstanceWaitAny.
@@ -118,14 +121,14 @@ HB::TResult<void, HB::CString> App::Initialize()
 	deviceDesc.deviceLostCallbackInfo.mode = WGPUCallbackMode_AllowSpontaneous;
 	deviceDesc.deviceLostCallbackInfo.callback = [](WGPUDevice const* /* device */, WGPUDeviceLostReason reason, WGPUStringView message, void* /* pUserData1 */, void* /* pUserData2 */)
 		{
-			std::cout << "Device lost: reason 0x" << std::hex << reason << std::dec << " (" << HB::ToCStringView(message) << ")" << std::endl;
+			std::cout << "Device lost: reason 0x" << std::hex << reason << std::dec << " (" << ToCStringView(message) << ")" << std::endl;
 		};
 	// Called for any error that is not caught by an error scope, for example a
 	// validation error. It must be set here: the device has no setter for it.
 	deviceDesc.uncapturedErrorCallbackInfo.nextInChain = nullptr;
 	deviceDesc.uncapturedErrorCallbackInfo.callback = [](WGPUDevice const* /* device */, WGPUErrorType type, WGPUStringView message, void* /* pUserData1 */, void* /* pUserData2 */)
 		{
-			std::cout << "Uncaptured device error: type 0x" << std::hex << type << std::dec << " (" << HB::ToCStringView(message) << ")" << std::endl;
+			std::cout << "Uncaptured device error: type 0x" << std::hex << type << std::dec << " (" << ToCStringView(message) << ")" << std::endl;
 		};
 #ifdef WEBGPU_BACKEND_DAWN
 	// By default, errors from command encoders are held back until
@@ -140,14 +143,14 @@ HB::TResult<void, HB::CString> App::Initialize()
 	deviceDesc.nextInChain = &toggles.chain;
 #endif // WEBGPU_BACKEND_DAWN
 
-	m_Device = HB::RequestDeviceSync(m_Instance, adapter, &deviceDesc);
+	m_Device = RequestDeviceSync(m_Instance, adapter, &deviceDesc);
 
 	// The request can fail (e.g. a required limit is too high), in which case device is null
 	if (!m_Device)
 	{
 		wgpuAdapterRelease(adapter);
 		Terminate();
-		return HB::ResultErr("Could not get a WebGPU device!");
+		return ResultErr("Could not get a WebGPU device!");
 	}
 	std::cout << "Got device: " << m_Device << std::endl;
 
@@ -159,7 +162,7 @@ HB::TResult<void, HB::CString> App::Initialize()
 		wgpuSurfaceCapabilitiesFreeMembers(capabilities);
 		wgpuAdapterRelease(adapter);
 		Terminate();
-		return HB::ResultErr("Could not get the surface capabilities!");
+		return ResultErr("Could not get the surface capabilities!");
 	}
 	WGPUTextureFormat surfaceFormat = capabilities.formats[0];
 	wgpuSurfaceCapabilitiesFreeMembers(capabilities);
@@ -168,7 +171,7 @@ HB::TResult<void, HB::CString> App::Initialize()
 	wgpuAdapterRelease(adapter);
 
 	// Display information about the device
-	HB::InspectDevice(m_Device);
+	InspectDevice(m_Device);
 
 	// The queue is how we send work to the GPU. This call adds a reference, so
 	// the queue must be released even though it belongs to the device.
@@ -195,13 +198,13 @@ HB::TResult<void, HB::CString> App::Initialize()
 	{
 		std::cout << "Render pipeline error: " << pipelineResult.GetError().GetView() << std::endl;
 		Terminate();
-		return HB::ResultErr("Could not create the render pipeline!");
+		return ResultErr("Could not create the render pipeline!");
 	}
 
-	return HB::ResultOk();
+	return ResultOk();
 }
 
-HB::TResult<void, HB::CString> App::InitializePipeline()
+TResult<void, CString> CApp::InitializePipeline()
 {
 	// A failed creation returns an invalid object rather than null, so errors
 	// (such as a WGSL compilation error) are caught with an error scope instead
@@ -212,22 +215,22 @@ HB::TResult<void, HB::CString> App::InitializePipeline()
 	WGPUShaderSourceWGSL shaderCodeDesc = {};
 	shaderCodeDesc.chain.next = nullptr;
 	shaderCodeDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
-	shaderCodeDesc.code = HB::ToWGPUStringView(ShaderSource);
+	shaderCodeDesc.code = ToWGPUStringView(ShaderSource);
 
 	WGPUShaderModuleDescriptor shaderDesc = {};
 	// Must point to the WGSL source, not be null
 	shaderDesc.nextInChain = &shaderCodeDesc.chain;
-	shaderDesc.label = HB::ToWGPUStringView("Triangle shader");
+	shaderDesc.label = ToWGPUStringView("Triangle shader");
 	WGPUShaderModule shaderModule = wgpuDeviceCreateShaderModule(m_Device, &shaderDesc);
 
 	WGPURenderPipelineDescriptor pipelineDesc = {};
 	pipelineDesc.nextInChain = nullptr;
-	pipelineDesc.label = HB::ToWGPUStringView("Triangle pipeline");
+	pipelineDesc.label = ToWGPUStringView("Triangle pipeline");
 
 	// Vertex stage. There is no vertex buffer: the positions are in the shader.
 	pipelineDesc.vertex.nextInChain = nullptr;
 	pipelineDesc.vertex.module = shaderModule;
-	pipelineDesc.vertex.entryPoint = HB::ToWGPUStringView("vs_main");
+	pipelineDesc.vertex.entryPoint = ToWGPUStringView("vs_main");
 	pipelineDesc.vertex.constantCount = 0;
 	pipelineDesc.vertex.constants = nullptr;
 	pipelineDesc.vertex.bufferCount = 0;
@@ -266,7 +269,7 @@ HB::TResult<void, HB::CString> App::InitializePipeline()
 	WGPUFragmentState fragmentState = {};
 	fragmentState.nextInChain = nullptr;
 	fragmentState.module = shaderModule;
-	fragmentState.entryPoint = HB::ToWGPUStringView("fs_main");
+	fragmentState.entryPoint = ToWGPUStringView("fs_main");
 	fragmentState.constantCount = 0;
 	fragmentState.constants = nullptr;
 	fragmentState.targetCount = 1;
@@ -291,10 +294,10 @@ HB::TResult<void, HB::CString> App::InitializePipeline()
 	// The pipeline holds what it needs from the shader module
 	wgpuShaderModuleRelease(shaderModule);
 
-	return HB::PopErrorScopeSync(m_Instance, m_Device);
+	return PopErrorScopeSync(m_Instance, m_Device);
 }
 
-void App::ConfigureSurface()
+void CApp::ConfigureSurface()
 {
 	if (!m_Surface)
 		return;
@@ -315,7 +318,7 @@ void App::ConfigureSurface()
 	m_SurfaceConfigured = true;
 }
 
-void App::ReleaseSurface()
+void CApp::ReleaseSurface()
 {
 	if (!m_Surface)
 		return;
@@ -330,7 +333,7 @@ void App::ReleaseSurface()
 	m_Surface = nullptr;
 }
 
-HB::TPair<WGPUSurfaceTexture, WGPUTextureView> App::GetNextSurfaceViewData()
+TPair<WGPUSurfaceTexture, WGPUTextureView> CApp::GetNextSurfaceViewData()
 {
 	// The surface is missing after it was lost, and unconfigured if configuring
 	// failed earlier (window minimized). Both are retried here, once per frame.
@@ -374,7 +377,7 @@ HB::TPair<WGPUSurfaceTexture, WGPUTextureView> App::GetNextSurfaceViewData()
 	// Zero-initialized so fields not set below (such as usage) get their defaults
 	WGPUTextureViewDescriptor viewDescriptor = {};
 	viewDescriptor.nextInChain = nullptr;
-	viewDescriptor.label = HB::ToWGPUStringView("Surface texture view");
+	viewDescriptor.label = ToWGPUStringView("Surface texture view");
 	viewDescriptor.format = wgpuTextureGetFormat(surfaceTexture.texture);
 	viewDescriptor.dimension = WGPUTextureViewDimension_2D;
 	viewDescriptor.baseMipLevel = 0;
@@ -393,7 +396,7 @@ HB::TPair<WGPUSurfaceTexture, WGPUTextureView> App::GetNextSurfaceViewData()
 	return { surfaceTexture, targetView };
 }
 
-void App::Terminate()
+void CApp::Terminate()
 {
 	// Each handle is reset to null after release, so this works after a
 	// partial Initialize() and does nothing when called a second time.
@@ -434,7 +437,7 @@ void App::Terminate()
 	glfwTerminate();
 }
 
-void App::MainLoop()
+void CApp::MainLoop()
 {
 	// Get the next target texture view
 	auto [surfaceTexture, targetView] = GetNextSurfaceViewData();
@@ -446,7 +449,7 @@ void App::MainLoop()
 		// The encoder records this frame's commands on the CPU side
 		WGPUCommandEncoderDescriptor encoderDesc = {};
 		encoderDesc.nextInChain = nullptr;
-		encoderDesc.label = HB::ToWGPUStringView("My command encoder");
+		encoderDesc.label = ToWGPUStringView("My command encoder");
 		WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(m_Device, &encoderDesc);
 
 		// The render pass draws into the surface texture. Its load op clears
@@ -466,7 +469,7 @@ void App::MainLoop()
 
 		WGPURenderPassDescriptor renderPassDesc = {};
 		renderPassDesc.nextInChain = nullptr;
-		renderPassDesc.label = HB::ToWGPUStringView("My render pass");
+		renderPassDesc.label = ToWGPUStringView("My render pass");
 		renderPassDesc.colorAttachmentCount = 1;
 		renderPassDesc.colorAttachments = &renderPassColorAttachment;
 		renderPassDesc.depthStencilAttachment = nullptr;
@@ -484,7 +487,7 @@ void App::MainLoop()
 		// The encoder cannot be used after this, so it is released right away.
 		WGPUCommandBufferDescriptor commandBufferDesc = {};
 		commandBufferDesc.nextInChain = nullptr;
-		commandBufferDesc.label = HB::ToWGPUStringView("Command buffer");
+		commandBufferDesc.label = ToWGPUStringView("Command buffer");
 		WGPUCommandBuffer commandBuffer = wgpuCommandEncoderFinish(encoder, &commandBufferDesc);
 		wgpuCommandEncoderRelease(encoder);
 
@@ -536,7 +539,9 @@ void App::MainLoop()
 #endif
 }
 
-bool App::IsRunning()
+bool CApp::IsRunning()
 {
 	return m_Window && !glfwWindowShouldClose(m_Window);
 }
+
+} // namespace HB
