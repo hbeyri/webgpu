@@ -15,7 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The native builds: Dawn with Metal on macOS, Dawn with Vulkan on Linux
+  # The native builds: Dawn with Metal on macOS, Vulkan on Linux and D3D12 on
+  # Windows (set in webgpu/dawn/FetchDawnSource.cmake)
   native:
     name: ${{ matrix.name }} (${{ matrix.preset }})
     runs-on: ${{ matrix.os }}
@@ -23,13 +24,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        os: [macos-latest, ubuntu-latest, windows-latest]
         preset: [debug, release]
         include:
           - os: macos-latest
             name: macOS
           - os: ubuntu-latest
             name: Linux
+          # MSVC by name, so CMake doesn't pick the runner's MinGW GCC. ccache
+          # can't cache MSVC's /Zi (debug info in a shared .pdb), so the debug
+          # info goes in each object file instead (/Z7). Dawn and our
+          # CMakeLists.txt ask for CMake versions older than 3.25, where that
+          # setting only works with policy CMP0141 set to NEW.
+          - os: windows-latest
+            name: Windows
+            cmake_args: >-
+              -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl
+              -DCMAKE_POLICY_DEFAULT_CMP0141=NEW
+              -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 2G
@@ -56,14 +68,33 @@ jobs:
             libxkbcommon-dev libxkbcommon-x11-dev \
             libwayland-dev wayland-protocols
 
-      # The values the caches below depend on
+      # Long paths on, because Dawn's dependencies have deeply nested files
+      - name: Install Ninja and ccache
+        if: runner.os == 'Windows'
+        run: |
+          choco install ninja ccache -y --no-progress
+          git config --global core.longpaths true
+
+      # Puts MSVC (cl, link) and the Windows SDK on the PATH for the steps below
+      - name: Set up MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      # The values the caches below depend on. On Windows the compiler is MSVC,
+      # named by its toolset version, which the MSVC step above sets.
       - name: Read Dawn and compiler versions
         id: versions
+        shell: bash
         run: |
           dawn=$(sed -n 's/^set(DAWN_VERSION "\([0-9]*\)".*/\1/p' CMakeLists.txt)
           test -n "$dawn" || { echo "DAWN_VERSION not found in CMakeLists.txt"; exit 1; }
           echo "dawn=$dawn" >> "$GITHUB_OUTPUT"
-          echo "compiler=$(c++ --version | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+          if [ "$RUNNER_OS" = Windows ]; then
+            test -n "$VCToolsVersion" || { echo "VCToolsVersion not set"; exit 1; }
+            echo "compiler=msvc-$VCToolsVersion" >> "$GITHUB_OUTPUT"
+          else
+            echo "compiler=$(c++ --version | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+          fi
 
       # The Dawn source and its dependencies (about 1 GB), downloaded by the
       # first configure. It only changes with the Dawn version or the patches.
@@ -89,6 +120,7 @@ jobs:
           cmake --preset ${{ matrix.preset }}
           -DCMAKE_C_COMPILER_LAUNCHER=ccache
           -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          ${{ matrix.cmake_args }}
 
       - name: Save Dawn source
         if: steps.dawn-src.outputs.cache-hit != 'true'

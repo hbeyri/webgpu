@@ -158,7 +158,8 @@ WebGPU comes from the [`webgpu/`](webgpu) folder, a copy of [WebGPU-distribution
 - The default backend is [Dawn](https://dawn.googlesource.com/dawn), Chrome's implementation, built from source from the `chromium/8059` branch (the one used by Chrome 155 stable). `CMakeLists.txt` sets these defaults.
 - The first configure downloads the Dawn source and its dependencies once into `build/_shared/dawn-<version>`, shared by all presets. Each preset still compiles Dawn in its own build folder. Later configures and builds reuse both. To keep the shared source somewhere else, set `DAWN_SHARED_SOURCE_ROOT` (the folder that holds the `dawn-<version>` subfolders).
 - Before Dawn fetches its dependencies, [`cmake/patches/dawn-8059.patch`](cmake/patches/dawn-8059.patch) is applied to its `tools/fetch_dawn_dependencies.py`. It skips the dependencies this project doesn't build: the DirectX shader compiler and headers, protobuf, googletest and google benchmark. Since protobuf is skipped, `CMakeLists.txt` also sets `DAWN_BUILD_PROTOBUF=OFF`. If you change `DAWN_VERSION`, add a patch for that version (`cmake/patches/dawn-<version>.patch`), or Dawn fetches all its dependencies.
-- Dawn is linked statically, so `webgpuapp` doesn't need any extra library file next to it.
+- Dawn builds one backend per platform, the one Chrome uses there: Metal on macOS, D3D12 on Windows and Vulkan on Linux. This is set in [`webgpu/dawn/FetchDawnSource.cmake`](webgpu/dawn/FetchDawnSource.cmake), which this project changed from the WebGPU-distribution copy (it had Vulkan on Windows).
+- Dawn is linked statically, so `webgpuapp` doesn't need any extra library file next to it. On Windows, D3D12 compiles shaders with `d3dcompiler_47.dll`, which comes with Windows.
 
 ### Options
 

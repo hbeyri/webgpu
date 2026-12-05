@@ -61,17 +61,26 @@ if (NOT dawn_POPULATED)
 	# This option replaces depot_tools
 	set(DAWN_FETCH_DEPENDENCIES ON)
 
-	# A more minimalistic choice of backand than Dawn's default
+	# A more minimalistic choice of backand than Dawn's default: one backend
+	# per platform, the one Chrome uses there. D3D12 needs only the Windows
+	# SDK: DAWN_USE_BUILT_DXC stays OFF, so the DirectX shader compiler and
+	# headers aren't built, and Dawn uses the shader compilers Windows has.
 	if (APPLE)
 		set(USE_VULKAN OFF)
 		set(USE_METAL ON)
+		set(USE_D3D12 OFF)
+	elseif (WIN32)
+		set(USE_VULKAN OFF)
+		set(USE_METAL OFF)
+		set(USE_D3D12 ON)
 	else()
 		set(USE_VULKAN ON)
 		set(USE_METAL OFF)
+		set(USE_D3D12 OFF)
 	endif()
 
 	set(DAWN_ENABLE_D3D11 OFF)
-	set(DAWN_ENABLE_D3D12 OFF)
+	set(DAWN_ENABLE_D3D12 ${USE_D3D12})
 	set(DAWN_ENABLE_METAL ${USE_METAL})
 	set(DAWN_ENABLE_NULL OFF)
 	set(DAWN_ENABLE_DESKTOP_GL OFF)
