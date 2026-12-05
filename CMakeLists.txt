@@ -139,7 +139,10 @@ function(webgpuapp_set_warnings target)
     # Treat warnings as errors
     set_target_properties(${target} PROPERTIES COMPILE_WARNING_AS_ERROR ON)
     if(MSVC)
-        target_compile_options(${target} PRIVATE /W4)
+        # C4324 ("structure was padded due to alignment specifier") only
+        # reports the padding that alignas asks for, such as TSmallArray's
+        # inline buffer holding an over-aligned type
+        target_compile_options(${target} PRIVATE /W4 /wd4324)
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor
             -Wno-missing-braces -Wno-switch)
