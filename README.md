@@ -12,6 +12,8 @@ A C++20 project built with CMake and Ninja.
 - Ninja
 - A C++20 compiler (Clang, GCC or MSVC)
 - Git, Python 3 and an internet connection the first time you configure (to download and build Dawn, see below)
+- On Linux, the X11 and Wayland headers that GLFW and Dawn build against. On Debian or Ubuntu:
+  `sudo apt-get install pkg-config libx11-dev libx11-xcb-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxext-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev wayland-protocols`
 - [Emscripten](https://emscripten.org) for the web build only (see [Web build](#web-build))
 
 ## Build

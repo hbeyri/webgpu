@@ -15,14 +15,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  macos:
-    name: macOS (${{ matrix.preset }})
-    runs-on: macos-latest
+  # The native builds: Dawn with Metal on macOS, Dawn with Vulkan on Linux
+  native:
+    name: ${{ matrix.name }} (${{ matrix.preset }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
+        os: [macos-latest, ubuntu-latest]
         preset: [debug, release]
+        include:
+          - os: macos-latest
+            name: macOS
+          - os: ubuntu-latest
+            name: Linux
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 2G
@@ -32,7 +39,22 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install Ninja and ccache
+        if: runner.os == 'macOS'
         run: brew install ninja ccache
+
+      # GLFW and Dawn build both their X11 and Wayland support, which need these
+      # headers. No OpenGL package: Dawn's GL backends are off and GLFW is told
+      # not to include an OpenGL header (GLFW_INCLUDE_NONE).
+      - name: Install Ninja, ccache and the windowing headers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            ninja-build ccache pkg-config \
+            libx11-dev libx11-xcb-dev libxcursor-dev libxrandr-dev \
+            libxinerama-dev libxi-dev libxext-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev wayland-protocols
 
       # The values the caches below depend on
       - name: Read Dawn and compiler versions
@@ -152,7 +174,7 @@ jobs:
   deploy:
     name: Publish web page
     if: github.ref == 'refs/heads/main'
-    needs: [macos, web]
+    needs: [native, web]
     runs-on: macos-latest
     timeout-minutes: 15
     permissions:
