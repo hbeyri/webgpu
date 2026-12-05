@@ -24,10 +24,6 @@ public:
 	// Return true as long as the main loop should keep on running
 	bool IsRunning();
 
-	WGPUInstance GetInstance() const { return m_Instance; }
-	WGPUDevice GetDevice() const { return m_Device; }
-	WGPUQueue GetQueue() const { return m_Queue; }
-
 private:
 	GLFWwindow* m_Window = nullptr;
 	WGPUInstance m_Instance = nullptr;

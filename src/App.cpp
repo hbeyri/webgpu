@@ -307,6 +307,52 @@ void App::MainLoop()
 	// below so the window can be closed.
 	if (targetView)
 	{
+		// The encoder records this frame's commands on the CPU side
+		WGPUCommandEncoderDescriptor encoderDesc = {};
+		encoderDesc.nextInChain = nullptr;
+		encoderDesc.label = HB::ToWGPUStringView("My command encoder");
+		WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(m_Device, &encoderDesc);
+
+		// The render pass draws into the surface texture. Its load op clears
+		// the texture to a single color, which is all this frame does for now.
+		WGPURenderPassColorAttachment renderPassColorAttachment = {};
+		renderPassColorAttachment.nextInChain = nullptr;
+		renderPassColorAttachment.view = targetView;
+		// Only used with multisampling
+		renderPassColorAttachment.resolveTarget = nullptr;
+		renderPassColorAttachment.loadOp = WGPULoadOp_Clear;
+		renderPassColorAttachment.storeOp = WGPUStoreOp_Store;
+		renderPassColorAttachment.clearValue = WGPUColor{ 0.9, 0.1, 0.2, 1.0 };
+#ifndef WEBGPU_BACKEND_WGPU
+		// Only meaningful for 3D textures. wgpu-native does not support it yet.
+		renderPassColorAttachment.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+#endif // WEBGPU_BACKEND_WGPU
+
+		WGPURenderPassDescriptor renderPassDesc = {};
+		renderPassDesc.nextInChain = nullptr;
+		renderPassDesc.label = HB::ToWGPUStringView("My render pass");
+		renderPassDesc.colorAttachmentCount = 1;
+		renderPassDesc.colorAttachments = &renderPassColorAttachment;
+		renderPassDesc.depthStencilAttachment = nullptr;
+		renderPassDesc.timestampWrites = nullptr;
+
+		WGPURenderPassEncoder renderPass = wgpuCommandEncoderBeginRenderPass(encoder, &renderPassDesc);
+		// Use the render pass here (nothing to draw yet besides the clear)
+		wgpuRenderPassEncoderEnd(renderPass);
+		wgpuRenderPassEncoderRelease(renderPass);
+
+		// Finishing the encoder turns what it recorded into a command buffer.
+		// The encoder cannot be used after this, so it is released right away.
+		WGPUCommandBufferDescriptor commandBufferDesc = {};
+		commandBufferDesc.nextInChain = nullptr;
+		commandBufferDesc.label = HB::ToWGPUStringView("Command buffer");
+		WGPUCommandBuffer commandBuffer = wgpuCommandEncoderFinish(encoder, &commandBufferDesc);
+		wgpuCommandEncoderRelease(encoder);
+
+		// A command buffer can only be submitted once, so it is released after
+		wgpuQueueSubmit(m_Queue, 1, &commandBuffer);
+		wgpuCommandBufferRelease(commandBuffer);
+
 		// At the end of the frame
 		wgpuTextureViewRelease(targetView);
 #ifndef __EMSCRIPTEN__
@@ -331,9 +377,23 @@ void App::MainLoop()
 	// The browser calls this once per frame, so it must not block
 	glfwPollEvents();
 #else
-	// Nothing is drawn yet, so sleep until an event arrives instead of
-	// spinning a CPU core. Switch to glfwPollEvents() once frames are rendered.
-	glfwWaitEvents();
+	int width = 0;
+	int height = 0;
+	glfwGetFramebufferSize(m_Window, &width, &height);
+	if (width > 0 && height > 0)
+	{
+		// A frame is drawn every iteration. With the Fifo present mode,
+		// wgpuSurfacePresent waits for the display's refresh, which paces the
+		// loop, so events are only polled here.
+		glfwPollEvents();
+	}
+	else
+	{
+		// The window is minimized, so there is nothing to draw: sleep until an
+		// event arrives (such as restoring the window) instead of spinning a
+		// CPU core.
+		glfwWaitEvents();
+	}
 #endif
 }
 
