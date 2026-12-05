@@ -109,6 +109,11 @@ else()
 endif()
 # In both cases, we can now link to the 'glfw' target
 
+# Stop GLFW/glfw3.h from including an OpenGL header: we draw with WebGPU.
+# Without this it includes <GL/gl.h> on Linux, which needs an OpenGL
+# development package installed.
+target_compile_definitions(glfw INTERFACE GLFW_INCLUDE_NONE)
+
 add_subdirectory(webgpu)
 add_subdirectory(glfw3webgpu)
 add_subdirectory(doctest)
