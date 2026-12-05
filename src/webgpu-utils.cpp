@@ -42,16 +42,16 @@ WGPUAdapter RequestAdapterSync(WGPUInstance instance, WGPURequestAdapterOptions 
 	// second-to-last argument (userdata2 is a second, unused slot).
 	auto onAdapterRequestEnded = [](WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void* pUserData, void* /* pUserData2 */)
 		{
-			UserData& userData = *reinterpret_cast<UserData*>(pUserData);
+			UserData& data = *reinterpret_cast<UserData*>(pUserData);
 			if (status == WGPURequestAdapterStatus_Success)
 			{
-				userData.m_Adapter = adapter;
+				data.m_Adapter = adapter;
 			}
 			else
 			{
 				std::cout << "Could not get WebGPU adapter: " << ToCStringView(message) << std::endl;
 			}
-			userData.m_RequestEnded = true;
+			data.m_RequestEnded = true;
 		};
 
 	// The callback and its user data are now passed together in a struct.
@@ -150,16 +150,16 @@ WGPUDevice RequestDeviceSync(WGPUInstance instance, WGPUAdapter adapter, WGPUDev
 
 	auto onDeviceRequestEnded = [](WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void* pUserData, void* /* pUserData2 */)
 		{
-			UserData& userData = *reinterpret_cast<UserData*>(pUserData);
+			UserData& data = *reinterpret_cast<UserData*>(pUserData);
 			if (status == WGPURequestDeviceStatus_Success)
 			{
-				userData.m_Device = device;
+				data.m_Device = device;
 			}
 			else
 			{
 				std::cout << "Could not get WebGPU device: " << ToCStringView(message) << std::endl;
 			}
-			userData.m_RequestEnded = true;
+			data.m_RequestEnded = true;
 		};
 
 	WGPURequestDeviceCallbackInfo callbackInfo = {};
@@ -203,11 +203,11 @@ TResult<void, CString> PopErrorScopeSync(WGPUInstance instance, WGPUDevice devic
 
 	auto onPopEnded = [](WGPUPopErrorScopeStatus status, WGPUErrorType type, WGPUStringView message, void* pUserData, void* /* pUserData2 */)
 		{
-			UserData& userData = *reinterpret_cast<UserData*>(pUserData);
-			userData.m_Status = status;
-			userData.m_Type = type;
-			userData.m_Message = CString(ToCStringView(message));
-			userData.m_PopEnded = true;
+			UserData& data = *reinterpret_cast<UserData*>(pUserData);
+			data.m_Status = status;
+			data.m_Type = type;
+			data.m_Message = CString(ToCStringView(message));
+			data.m_PopEnded = true;
 		};
 
 	WGPUPopErrorScopeCallbackInfo callbackInfo = {};
