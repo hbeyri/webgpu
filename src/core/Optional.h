@@ -76,7 +76,9 @@ public:
 
 	// A value converted from value. Not explicit when U converts implicitly,
 	// so that `return value;` works in a function that returns a TOptional.
-	template <typename U>
+	// U defaults to ValueType so that a braced value works too:
+	// `TOptional<TArray<int>> numbers({1, 2, 3});`
+	template <typename U = std::remove_cv_t<ValueType>>
 		requires std::constructible_from<ValueType, U&&>
 			&& (!Optional::Internals::TIsOptional<std::remove_cvref_t<U>>::value)
 			&& (!std::is_same_v<std::remove_cvref_t<U>, std::in_place_t>)
@@ -167,9 +169,15 @@ public:
 	}
 
 	// Sets the value: `optional = value;`. To remove it, use Reset() or
-	// `optional = {};`.
-	template <typename U>
+	// `optional = {};`. U defaults to ValueType so that a braced value works:
+	// `pair = {1, 2};`.
+	//
+	// For a scalar ValueType, `optional = {}` would convert {} to a ValueType
+	// more easily than to a TOptional, so it would assign 0 instead of removing
+	// the value. Leaving out the scalar case sends it to the move assignment.
+	template <typename U = std::remove_cv_t<ValueType>>
 		requires std::constructible_from<ValueType, U&&> && std::assignable_from<ValueType&, U&&>
+			&& (!(std::is_scalar_v<ValueType> && std::is_same_v<std::decay_t<U>, ValueType>))
 			&& (!Optional::Internals::TIsOptional<std::remove_cvref_t<U>>::value)
 	constexpr TOptional& operator=(U&& value)
 	{
@@ -226,18 +234,20 @@ public:
 		return m_HasValue ? std::addressof(m_Value) : nullptr;
 	}
 
-	// The pointer would outlive a temporary TOptional
+	// The pointer would outlive a temporary TOptional, const or not
 	ValueType* TryGetValue() && = delete;
+	ValueType const* TryGetValue() const&& = delete;
 
-	// The value, or fallback if there is none
-	template <typename U>
+	// The value, or fallback if there is none. The fallback can be braced:
+	// `name.GetValueOr({})`.
+	template <typename U = std::remove_cv_t<ValueType>>
 		requires std::copy_constructible<ValueType> && std::convertible_to<U&&, ValueType>
 	constexpr ValueType GetValueOr(U&& fallback) const&
 	{
 		return m_HasValue ? m_Value : static_cast<ValueType>(std::forward<U>(fallback));
 	}
 
-	template <typename U>
+	template <typename U = std::remove_cv_t<ValueType>>
 		requires std::move_constructible<ValueType> && std::convertible_to<U&&, ValueType>
 	constexpr ValueType GetValueOr(U&& fallback) &&
 	{
@@ -246,6 +256,10 @@ public:
 
 	// Destroys the value it holds, if any, then makes a new one from args.
 	// Returns a reference to the new value.
+	//
+	// args must not refer to the value it holds, or to anything inside it:
+	// that is destroyed before the new value is made from args, so
+	// `optional.Emplace(optional.GetValue())` reads freed memory.
 	template <typename... ArgTypes>
 		requires std::constructible_from<ValueType, ArgTypes&&...>
 	constexpr ValueType& Emplace(ArgTypes&&... args)

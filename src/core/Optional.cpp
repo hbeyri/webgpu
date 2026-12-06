@@ -12,6 +12,7 @@
 #include <string>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 using HB::TOptional;
 
@@ -68,6 +69,26 @@ namespace HB::Optional::Internals
 		int m_Value;
 	};
 
+	// An aggregate, to check that braced values work
+	struct Point
+	{
+		int m_X;
+		int m_Y;
+	};
+
+	// Whether TryGetValue can be called on a T, which may be a temporary
+	template <typename T>
+	concept CanTryGetValue = requires(T&& optional) { std::forward<T>(optional).TryGetValue(); };
+
+	// Copies an empty TOptional over a full one at compile time
+	constexpr bool CopyEmptyOverFullAtCompileTime()
+	{
+		TOptional<int> full = 3;
+		TOptional<int> empty;
+		full = empty;
+		return !full.HasValue();
+	}
+
 	// Adds one at compile time through a TOptional, to check that Emplace and
 	// assignment work in constexpr code
 	constexpr int AddOneAtCompileTime(int value)
@@ -80,10 +101,13 @@ namespace HB::Optional::Internals
 } // namespace HB::Optional::Internals
 
 using HB::Optional::Internals::AddOneAtCompileTime;
+using HB::Optional::Internals::CanTryGetValue;
+using HB::Optional::Internals::CopyEmptyOverFullAtCompileTime;
 using HB::Optional::Internals::Counted;
 using HB::Optional::Internals::NoDefault;
 using HB::Optional::Internals::NotComparable;
 using HB::Optional::Internals::ParseDigit;
+using HB::Optional::Internals::Point;
 
 // TOptional works at compile time too, so these are checked when the file compiles
 static_assert(!TOptional<int>().HasValue());
@@ -94,6 +118,13 @@ static_assert(TOptional<int>() == TOptional<int>());
 static_assert(TOptional<int>() != TOptional<int>(0));
 static_assert(TOptional<int>().GetValueOr(5) == 5);
 static_assert(AddOneAtCompileTime(1) == 2);
+static_assert(CopyEmptyOverFullAtCompileTime());
+
+// TryGetValue can't be called on a temporary, const or not: the pointer would dangle
+static_assert(CanTryGetValue<TOptional<int>&>);
+static_assert(CanTryGetValue<TOptional<int> const&>);
+static_assert(!CanTryGetValue<TOptional<int>>);
+static_assert(!CanTryGetValue<TOptional<int> const>);
 
 // A TOptional of a trivial type is trivial too
 static_assert(std::is_trivially_copyable_v<TOptional<int>>);
@@ -153,6 +184,13 @@ TEST_CASE("TOptional holds a value or nothing")
 		CHECK(ParseDigit('7') == 7);
 		CHECK_FALSE(ParseDigit('x').HasValue());
 	}
+
+	SUBCASE("made from a braced value")
+	{
+		TOptional<std::vector<int>> numbers({1, 2, 3});
+		REQUIRE(numbers.HasValue());
+		CHECK(numbers.GetValue().size() == 3);
+	}
 }
 
 TEST_CASE("TOptional::GetValue, TryGetValue and GetValueOr")
@@ -196,6 +234,13 @@ TEST_CASE("TOptional::GetValue, TryGetValue and GetValueOr")
 		CHECK(full.GetValueOr("fallback") == "value");
 		CHECK(empty.GetValueOr("fallback") == "fallback");
 	}
+
+	SUBCASE("GetValueOr takes a braced fallback")
+	{
+		TOptional<std::string> empty;
+		CHECK(empty.GetValueOr({}).empty());
+		CHECK(std::move(empty).GetValueOr({}).empty());
+	}
 }
 
 TEST_CASE("TOptional changes its value")
@@ -217,6 +262,34 @@ TEST_CASE("TOptional changes its value")
 		optional = "b";
 		optional = {};
 		CHECK_FALSE(optional.HasValue());
+	}
+
+	SUBCASE("`= {}` removes the value of a scalar too, rather than setting it to 0")
+	{
+		TOptional<int> number = 5;
+		number = {};
+		CHECK_FALSE(number.HasValue());
+
+		int value = 1;
+		TOptional<int*> pointer = &value;
+		pointer = {};
+		CHECK_FALSE(pointer.HasValue());
+	}
+
+	SUBCASE("assigning a scalar value still sets it")
+	{
+		TOptional<int> number;
+		number = 5;
+		CHECK(number == 5);
+	}
+
+	SUBCASE("assigning a braced value sets it")
+	{
+		TOptional<Point> point;
+		point = {1, 2};
+		REQUIRE(point.HasValue());
+		CHECK(point.GetValue().m_X == 1);
+		CHECK(point.GetValue().m_Y == 2);
 	}
 
 	SUBCASE("Emplace replaces the value and returns it")
@@ -252,6 +325,14 @@ TEST_CASE("TOptional copies and moves its value")
 		target = full;
 		CHECK(target == "a");
 		target = TOptional<std::string>();
+		CHECK_FALSE(target.HasValue());
+	}
+
+	SUBCASE("move-assigning an empty TOptional empties it")
+	{
+		TOptional<std::string> target = "a";
+		TOptional<std::string> empty;
+		target = std::move(empty);
 		CHECK_FALSE(target.HasValue());
 	}
 
