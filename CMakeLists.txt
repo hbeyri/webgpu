@@ -151,9 +151,12 @@ function(webgpuapp_set_warnings target)
     # GCC's -Wstringop-overflow gives false positives in optimized builds: in
     # the CString tests, GCC 15 warns about TArrayBase moving chars into a
     # 2-byte allocation on a path that can't happen, since the array only
-    # reallocates to grow
+    # reallocates to grow. -Wmaybe-uninitialized does the same: in the TVariant
+    # tests, GCC 15 warns that copy-assigning a TVariant holding an int reads
+    # the std::vector member it never constructed, on the dispatch path for
+    # the other index, which can't be taken
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-        target_compile_options(${target} PRIVATE -Wno-stringop-overflow)
+        target_compile_options(${target} PRIVATE -Wno-stringop-overflow -Wno-maybe-uninitialized)
     endif()
 endfunction()
 webgpuapp_set_warnings(${PROJECT_NAME})
