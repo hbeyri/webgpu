@@ -1,12 +1,11 @@
 #pragma once
 
-#include "Abort.h"
 #include "Optional.h"
+#include "Variant.h"
 
 #include <concepts>
 #include <type_traits>
 #include <utility>
-#include <variant>
 
 // A C++ version of Rust's Result<T, E>: the return type of a function that can
 // fail. It holds either a value of type ValueType (success) or an error of
@@ -98,31 +97,28 @@ public:
 
 	constexpr bool IsOk() const
 	{
-		return m_Storage.index() == 0;
+		return m_Storage.GetIndex() == 0;
 	}
 
 	constexpr bool IsErr() const
 	{
-		return m_Storage.index() == 1;
+		return m_Storage.GetIndex() == 1;
 	}
 
 	// The value. Stops the program if it holds an error.
 	constexpr ValueType& GetValue() &
 	{
-		CheckIsOk();
-		return std::get<0>(m_Storage);
+		return Get<0>(m_Storage);
 	}
 
 	constexpr ValueType const& GetValue() const&
 	{
-		CheckIsOk();
-		return std::get<0>(m_Storage);
+		return Get<0>(m_Storage);
 	}
 
 	constexpr ValueType GetValue() &&
 	{
-		CheckIsOk();
-		return std::get<0>(std::move(m_Storage));
+		return Get<0>(std::move(m_Storage));
 	}
 
 	// A pointer to the value, or nullptr if it holds an error:
@@ -133,12 +129,12 @@ public:
 	//     }
 	constexpr ValueType* TryGetValue() &
 	{
-		return std::get_if<0>(&m_Storage);
+		return TryGet<0>(m_Storage);
 	}
 
 	constexpr ValueType const* TryGetValue() const&
 	{
-		return std::get_if<0>(&m_Storage);
+		return TryGet<0>(m_Storage);
 	}
 
 	// The pointer would outlive a temporary TResult
@@ -147,31 +143,28 @@ public:
 	// The error. Stops the program if it holds a value.
 	constexpr ErrorType& GetError() &
 	{
-		CheckIsErr();
-		return std::get<1>(m_Storage);
+		return Get<1>(m_Storage);
 	}
 
 	constexpr ErrorType const& GetError() const&
 	{
-		CheckIsErr();
-		return std::get<1>(m_Storage);
+		return Get<1>(m_Storage);
 	}
 
 	constexpr ErrorType GetError() &&
 	{
-		CheckIsErr();
-		return std::get<1>(std::move(m_Storage));
+		return Get<1>(std::move(m_Storage));
 	}
 
 	// A pointer to the error, or nullptr if it holds a value
 	constexpr ErrorType* TryGetError() &
 	{
-		return std::get_if<1>(&m_Storage);
+		return TryGet<1>(m_Storage);
 	}
 
 	constexpr ErrorType const* TryGetError() const&
 	{
-		return std::get_if<1>(&m_Storage);
+		return TryGet<1>(m_Storage);
 	}
 
 	// The pointer would outlive a temporary TResult
@@ -183,34 +176,21 @@ public:
 		requires Result::Internals::EqualityComparableTo<ValueType, U>
 	friend constexpr bool operator==(TResult const& result, ResultOk<U> const& ok)
 	{
-		return result.IsOk() && std::get<0>(result.m_Storage) == ok.m_Value;
+		return result.IsOk() && Get<0>(result.m_Storage) == ok.m_Value;
 	}
 
 	template <typename G>
 		requires Result::Internals::EqualityComparableTo<ErrorType, G>
 	friend constexpr bool operator==(TResult const& result, ResultErr<G> const& err)
 	{
-		return result.IsErr() && std::get<1>(result.m_Storage) == err.m_Error;
+		return result.IsErr() && Get<1>(result.m_Storage) == err.m_Error;
 	}
 
 private:
-	constexpr void CheckIsOk() const
-	{
-		if (IsErr())
-		{
-			Abort();
-		}
-	}
-
-	constexpr void CheckIsErr() const
-	{
-		if (IsOk())
-		{
-			Abort();
-		}
-	}
-
-	std::variant<ValueType, ErrorType> m_Storage;
+	// Index 0 holds the value and index 1 the error, so that they can be told
+	// apart even when ValueType and ErrorType are the same type. Get<0> and
+	// Get<1> stop the program when it holds the other one.
+	TVariant<ValueType, ErrorType> m_Storage;
 };
 
 // The result of a function that returns nothing on success. It has no value,
