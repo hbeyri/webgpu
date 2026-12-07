@@ -101,6 +101,7 @@ void InspectAdapter(WGPUAdapter adapter)
 		std::cout << " - maxTextureDimension2D: " << limits.maxTextureDimension2D << std::endl;
 		std::cout << " - maxTextureDimension3D: " << limits.maxTextureDimension3D << std::endl;
 		std::cout << " - maxTextureArrayLayers: " << limits.maxTextureArrayLayers << std::endl;
+		std::cout << " - maxVertexAttributes: " << limits.maxVertexAttributes << std::endl;
 	}
 
 	// wgpuAdapterGetFeatures fills a WGPUSupportedFeatures struct in one call. The array it points to
@@ -266,6 +267,7 @@ void InspectDevice(WGPUDevice device)
 		std::cout << " - maxTextureDimension2D: " << limits.maxTextureDimension2D << std::endl;
 		std::cout << " - maxTextureDimension3D: " << limits.maxTextureDimension3D << std::endl;
 		std::cout << " - maxTextureArrayLayers: " << limits.maxTextureArrayLayers << std::endl;
+		std::cout << " - maxVertexAttributes: " << limits.maxVertexAttributes << std::endl;
 	}
 }
 
