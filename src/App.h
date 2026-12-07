@@ -25,7 +25,7 @@ public:
 	void MainLoop();
 
 	// Return true as long as the main loop should keep on running
-	bool IsRunning();
+	bool IsRunning() const;
 
 private:
 	GLFWwindow* m_Window = nullptr;

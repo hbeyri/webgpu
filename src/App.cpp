@@ -539,7 +539,7 @@ void CApp::MainLoop()
 #endif
 }
 
-bool CApp::IsRunning()
+bool CApp::IsRunning() const
 {
 	return m_Window && !glfwWindowShouldClose(m_Window);
 }
