@@ -21,8 +21,7 @@ endif()
 # DAWN_VERSION below) was cut, so the API on the web matches the native one.
 set(EMDAWNWEBGPU_VERSION "v20260914.212600" CACHE STRING "Version of emdawnwebgpu to use: a release tag of github.com/google/dawn")
 
-# Build Dawn from source, using the branch that matches Chrome stable (Chrome 155)
-option(WEBGPU_BUILD_FROM_SOURCE "Build the WebGPU backend from source instead of downloading a prebuilt one" ON)
+# Dawn is built from source, using the branch that matches Chrome stable (Chrome 155)
 set(DAWN_VERSION "8059" CACHE STRING "Dawn version to use: the number after 'chromium/' in a Dawn branch name")
 
 # Share one copy of the Dawn source between all build folders (debug, release, ...).
@@ -38,7 +37,7 @@ string(TOUPPER "${WEBGPU_BACKEND}" WEBGPU_BACKEND_UPPER)
 # FetchContent saves FETCHCONTENT_SOURCE_DIR_DAWN in the cache once set, so
 # only skip this block when it points outside our shared folder (set by hand on purpose)
 string(FIND "${FETCHCONTENT_SOURCE_DIR_DAWN}" "${DAWN_SHARED_SOURCE_ROOT}/dawn-" dawn_dir_is_ours)
-if(WEBGPU_BACKEND_UPPER STREQUAL "DAWN" AND WEBGPU_BUILD_FROM_SOURCE
+if(WEBGPU_BACKEND_UPPER STREQUAL "DAWN"
         AND (NOT FETCHCONTENT_SOURCE_DIR_DAWN OR dawn_dir_is_ours EQUAL 0))
     # The stamp file is written only after a complete download, so an
     # interrupted download is retried on the next configure

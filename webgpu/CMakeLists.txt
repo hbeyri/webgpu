@@ -36,10 +36,6 @@ set(WEBGPU_BACKEND ${WEBGPU_BACKEND_DEFAULT} CACHE STRING "\
 	(it does not matter when using emcmake)")
 set_property(CACHE WEBGPU_BACKEND PROPERTY STRINGS EMDAWNWEBGPU DAWN)
 
-option(WEBGPU_BUILD_FROM_SOURCE "\
-	When ON, fetch the source code of the backend and build it. \
-	When OFF, fetch a precompiled version of the backend." OFF)
-
 set(WEBGPU_LINK_TYPE "SHARED" CACHE STRING "\
 	Whether the WebGPU implementation must be statically or dynamically linked. \
 	Possible values are STATIC and SHARED, though not all combinations of options \

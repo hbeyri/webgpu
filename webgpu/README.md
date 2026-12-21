@@ -47,7 +47,7 @@ This repository provides a **distribution** of these implementations that is:
 
  - **emscripten-ready** When calling `emcmake`, this distribution fetches the emdawnwebgpu port, whose WebGPU header is mapped to the JavaScript WebGPU API.
 
- - **Built from source** or **precompiled** depending on the value of `WEBGPU_BUILD_FROM_SOURCE` specified when invoking `cmake`.
+ - **Built from source.** Dawn is fetched and built from source when invoking `cmake`.
 
 As a bonus, they include a [WebGPU-C++](https://github.com/eliemichel/WebGPU-Cpp) header consistent with the backend capabilities to ease C++ development of WebGPU-based applications.
 
@@ -67,7 +67,7 @@ add_subdirectory(webgpu) # 'webgpu' is the name of the directory
 ```
 
 > [!NOTE]
-> This repository (downloaded as zip) is rather **lightweight** since it only contains a couple of CMake files to take care of fetching the actual source code or precompiled binaries of WebGPU (depending on the options) at configuration time (i.e., when calling `cmake`).
+> This repository (downloaded as zip) is rather **lightweight** since it only contains a couple of CMake files to take care of fetching the actual source code of WebGPU at configuration time (i.e., when calling `cmake`).
 
 > [!CAUTION]
 > Be careful **when cloning** this repository though: it may feel heavy because some legacy branches contain binaries. **Prefer using [shallow cloning](https://github.blog/open-source/git/get-up-to-speed-with-partial-clone-and-shallow-clone/)**.
@@ -112,7 +112,7 @@ For instance, you can configure multiple builds of your project, using different
 
 ```bash
 # Build using a Dawn backend built from source
-cmake -B build-dawn -DWEBGPU_BACKEND=DAWN -DWEBGPU_BUILD_FROM_SOURCE=ON
+cmake -B build-dawn -DWEBGPU_BACKEND=DAWN
 cmake --build build-dawn
 
 # Build using emscripten (no need for a specific backend)
@@ -121,7 +121,7 @@ cmake --build build-emscripten
 ```
 
 > [!TIP]
-> You may also **override the default value** of these options, either by directly modifying their declaration (in [`CMakeLists.txt`](CMakeLists.txt), [`dawn/FetchDawnPrecompiled.cmake`](dawn/FetchDawnPrecompiled.cmake), [`dawn/FetchDawnSource.cmake`](dawn/FetchDawnSource.cmake), etc.) or by copying their declaration in your own `CMakeLists.txt` **before** calling `add_subdirectory(webgpu)`.
+> You may also **override the default value** of these options, either by directly modifying their declaration (in [`CMakeLists.txt`](CMakeLists.txt), [`dawn/FetchDawnSource.cmake`](dawn/FetchDawnSource.cmake), etc.) or by copying their declaration in your own `CMakeLists.txt` **before** calling `add_subdirectory(webgpu)`.
 
 #### ☑️ Choice of implementation <a name="choice-of-implementation"></a>
 
@@ -138,25 +138,13 @@ The first thing to decide on is the value of `WEBGPU_BACKEND`, which can be:
 
 #### ☑️ Building from source <a name="building-from-source"></a>
 
-The option `WEBGPU_BUILD_FROM_SOURCE` can be turned `ON` to build the implementation from source rather than downloading a pre-compiled version.
-
-**Pros of building from source:**
+Dawn is always built from source: this copy of the distribution no longer downloads precompiled binaries. This means:
 
 - You can check that no malicious code was added.
 - You can refine the compilation options (e.g., you may tweak in [`dawn/FetchDawnSource.cmake`](dawn/FetchDawnSource.cmake) the options that are passed to Dawn).
 - You can inspect the source code of your implementation when debugging, to better track your issues down to the underlying graphics API (DirectX, Vulkan, Metal).
 - You can modify and customize the implementation (as long as you don't try to use your extensions in Web builds).
-- You can build for platforms for which precompiled binaries are not provided.
-
-**Pros of using prebuilt binaries:**
-
-- It is much faster to build your project the first time, and slightly faster the other times.
-- It uses less disk space.
-- You do not need to download as much data at configuration time.
-- You do not inherit all build dependencies from the implementation (e.g., Dawn build requires Python)
-
-> [!TIP]
-> This whole distribution is designed to make it **easy to switch options**. I recommend first trying precompiled binaries as it will quickly get you to your first build (unless one of the drawbacks mentioned above is a dealbreaker); you may later switch to a build from source if needed.
+- The first build takes longer and uses more disk space, and you inherit Dawn's build dependencies (e.g., Python).
 
 #### ☑️ Link type <a name="link-type"></a>
 
@@ -189,16 +177,14 @@ By default, this distribution points to a specific version of Dawn. It is possib
 
 - The C++ extensions `webgpu.hpp` and `webgpu-raii.hpp` (from [WebGPU-Cpp](https://github.com/eliemichel/WebGPU-Cpp)) that are provided with this distribution are **specific to the default version** (recalled in `dawn/dawn-git-tag.txt` and `emdawnwebgpu/emdawnwebgpu-git-tag.txt`). You must re-generate them when switching to a different version (e.g., using the [Web interface](https://eliemichel.github.io/WebGPU-Cpp) of WebGPU-Cpp).
 
-- Precompiled binaries are not available for all versions. In particular, Dawn does not provide any, so I regularly upload binaries on [eliemichel/dawn-prebuilt](https://github.com/eliemichel/dawn-prebuilt) (detailed build logs are available in [Actions](https://github.com/eliemichel/dawn-prebuilt/actions/workflows/ci.yml) for the sake of transparency) but you may only use a version available in [Releases](https://github.com/eliemichel/dawn-prebuilt/releases).
-
-**Dawn.** The version of Dawn is specified through the variable `DAWN_VERSION`, and is a simple revision number (the one found after "chromium/" in the tag name used to mark releases in their git repository). When building from source, the variable `DAWN_SOURCE_MIRROR` is used as the repository to pull from. When using precompiled binaries, the variable `DAWN_BINARY_MIRROR` is the GitHub repository in which to look for a binary release that matches the target version.
+**Dawn.** The version of Dawn is specified through the variable `DAWN_VERSION`, and is a simple revision number (the one found after "chromium/" in the tag name used to mark releases in their git repository). The variable `DAWN_SOURCE_MIRROR` is the repository to pull the source from.
 
 Troubleshooting
 ---------------
 
 ### Path size limit on Windows
 
-By default, Windows limits path size to 260 characters, which may be reached due to how CMake organizes its internal directories like `my_project/build/_deps/dawn-windows-x86_64...`. If you run into such an issue, look for `FetchContent_Declare(${FC_NAME} ...` and **right before** this re-define the name of the fetched content with `set(FC_NAME shortname)`, where "shortname" can be anything.
+By default, Windows limits path size to 260 characters, which may be reached due to how CMake organizes its internal directories like `my_project/build/_deps/...`. If you run into such an issue, look for `FetchContent_Declare(${FC_NAME} ...` and **right before** this re-define the name of the fetched content with `set(FC_NAME shortname)`, where "shortname" can be anything.
 
 > [!NOTE]
 > The `FC_NAME` is longer by default to help readability when browsing the `build/_deps` directory.
