@@ -153,7 +153,7 @@ What is different on the web:
 
 ## WebGPU dependency
 
-WebGPU comes from the [`webgpu/`](webgpu) folder, a copy of [WebGPU-distribution](https://github.com/eliemichel/WebGPU-distribution) `v0.3.0-gamma` from the Learn WebGPU for C++ guide, with its wgpu-native and `EMSCRIPTEN` backends removed. It defines the `webgpu` CMake target that `webgpuapp` links against, and also provides the `webgpu.hpp` C++ wrapper.
+WebGPU comes from the [`webgpu/`](webgpu) folder, a copy of [WebGPU-distribution](https://github.com/eliemichel/WebGPU-distribution) `v0.3.0-gamma` from the Learn WebGPU for C++ guide, with its wgpu-native and `EMSCRIPTEN` backends and its `webgpu.hpp` C++ wrapper for Dawn removed. It defines the `webgpu` CMake target that `webgpuapp` links against.
 
 - The backend is [Dawn](https://dawn.googlesource.com/dawn), Chrome's implementation, built from source from the `chromium/8059` branch (the one used by Chrome 155 stable). `CMakeLists.txt` sets these defaults.
 - The first configure downloads the Dawn source and its dependencies once into `build/_shared/dawn-<version>`, shared by all presets. Each preset still compiles Dawn in its own build folder. Later configures and builds reuse both. To keep the shared source somewhere else, set `DAWN_SHARED_SOURCE_ROOT` (the folder that holds the `dawn-<version>` subfolders).
@@ -218,8 +218,6 @@ Dawn has no numbered releases. Each Chrome version is built from a Dawn branch n
 7. **Update the web build.** Set `EMDAWNWEBGPU_VERSION` in `CMakeLists.txt` to the [Dawn release](https://github.com/google/dawn/releases) closest to where the new branch was cut. Release tags are dates (`v<year><month><day>.<time>`). The branch's [commit log](https://dawn.googlesource.com/dawn/+log/refs/heads/chromium/8059) shows when it was cut: it is the newest commit whose title doesn't start with a milestone tag like `[M155]`. Then configure with `emcmake cmake --preset web-debug -DEMDAWNWEBGPU_VERSION=<tag>` and build.
 
 Once everything builds, you can delete the old `build/_shared/dawn-<old number>` folder and the old patch.
-
-The C++ wrapper `webgpu.hpp` in `webgpu/dawn/include` is generated for Dawn 7187, the version the `webgpu/` distribution was made for. If you start using it, regenerate it for your Dawn version with [WebGPU-Cpp](https://eliemichel.github.io/WebGPU-Cpp).
 
 ## RTTI and exceptions
 

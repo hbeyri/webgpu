@@ -22,11 +22,9 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-set(DAWN_VERSION "7187" CACHE STRING "\
+set(DAWN_VERSION "8059" CACHE STRING "\
 	Version of Dawn to build. Must correspond to the number after 'chromium/' \
-	in the name of an existing branch on DAWN_SOURCE_MIRROR. \
-	Warning: The webgpu.hpp file provided in include/ may not be compatible with other \
-	versions than the default.")
+	in the name of an existing branch on DAWN_SOURCE_MIRROR.")
 
 set(DAWN_SOURCE_MIRROR "https://dawn.googlesource.com/dawn" CACHE STRING "\
 	The repository where to find Dawn source code.")

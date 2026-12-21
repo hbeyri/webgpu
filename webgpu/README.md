@@ -175,7 +175,7 @@ The WebGPU implementation may be linked either dynamically (`WEBGPU_LINK_TYPE=SH
 
 By default, this distribution points to a specific version of Dawn. It is possible to change this version, but it **requires care**:
 
-- The C++ extensions `webgpu.hpp` and `webgpu-raii.hpp` (from [WebGPU-Cpp](https://github.com/eliemichel/WebGPU-Cpp)) that are provided with this distribution are **specific to the default version** (recalled in `dawn/dawn-git-tag.txt` and `emdawnwebgpu/emdawnwebgpu-git-tag.txt`). You must re-generate them when switching to a different version (e.g., using the [Web interface](https://eliemichel.github.io/WebGPU-Cpp) of WebGPU-Cpp).
+- The C++ extensions `webgpu.hpp` and `webgpu-raii.hpp` (from [WebGPU-Cpp](https://github.com/eliemichel/WebGPU-Cpp)) that are provided with this distribution for emdawnwebgpu are **specific to the default version** (recalled in `emdawnwebgpu/emdawnwebgpu-git-tag.txt`). This copy no longer provides them for Dawn. You must re-generate them when switching to a different version (e.g., using the [Web interface](https://eliemichel.github.io/WebGPU-Cpp) of WebGPU-Cpp).
 
 **Dawn.** The version of Dawn is specified through the variable `DAWN_VERSION`, and is a simple revision number (the one found after "chromium/" in the tag name used to mark releases in their git repository). The variable `DAWN_SOURCE_MIRROR` is the repository to pull the source from.
 

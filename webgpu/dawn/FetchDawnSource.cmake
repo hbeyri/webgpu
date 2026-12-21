@@ -205,18 +205,15 @@ endforeach()
 #################################################
 # Create the 'webgpu' target that exposes the same interface as other backends:
 
-# Unify target name with other backends and provide webgpu.hpp
+# Unify target name with other backends
 add_library(webgpu INTERFACE)
 target_link_libraries(webgpu INTERFACE webgpu_dawn)
 target_include_directories(webgpu INTERFACE
-	"${CMAKE_CURRENT_SOURCE_DIR}/include"
 	"${dawn_SOURCE_DIR}/include"
 )
 
 # This is used to advertise the flavor of WebGPU that this zip provides
 target_compile_definitions(webgpu INTERFACE WEBGPU_BACKEND_DAWN)
-# This adds webgpu.hpp
-target_include_directories(webgpu INTERFACE "${CMAKE_CURRENT_LIST_DIR}/include")
 
 # The application's binary must find the .dll/.so/.dylib at runtime,
 # so we automatically copy it next to the binary.
