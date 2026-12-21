@@ -43,7 +43,7 @@ This repository provides a **distribution** of these implementations that is:
 
  - **Easy to integrate.** This is a standard [CMake](https://cmake.org) project, that can be included either with a simple `add_subdirectory` (potentially using git submodules) or using [FetchContent](https://cmake.org/cmake/help/latest/module/FetchContent.html). No esoteric build tool is needed.
 
- - **Interchangeable.** Switching from one backend to another one does not require any change to the build system. A preprocessor variable is defined to handle discrepancies in the source code (if any): `WEBGPU_BACKEND_EMSCRIPTEN` `WEBGPU_BACKEND_EMDAWNWEBGPU`, `WEBGPU_BACKEND_WGPU` or `WEBGPU_BACKEND_DAWN`
+ - **Interchangeable.** Switching from one backend to another one does not require any change to the build system. A preprocessor variable is defined to handle discrepancies in the source code (if any): `WEBGPU_BACKEND_EMSCRIPTEN`, `WEBGPU_BACKEND_EMDAWNWEBGPU` or `WEBGPU_BACKEND_DAWN`
 
  - **emscripten-ready** When calling `emcmake`, these distributions switch to emscripten's WebGPU header (which is mapped to JavaScript WebGPU API). They either use emscripten's built-in WebGPU, or fetch a more recent port from emdawnwebgpu.
 
@@ -111,10 +111,6 @@ cmake -B build -DMY_OPTION=MY_VALUE
 For instance, you can configure multiple builds of your project, using different setups:
 
 ```bash
-# Build using a precompiled wgpu-native backend
-cmake -B build-wgpu -DWEBGPU_BACKEND=WGPU -DWEBGPU_BUILD_FROM_SOURCE=OFF
-cmake --build build-wgpu
-
 # Build using a Dawn backend built from source
 cmake -B build-dawn -DWEBGPU_BACKEND=DAWN -DWEBGPU_BUILD_FROM_SOURCE=ON
 cmake --build build-dawn
@@ -125,13 +121,12 @@ cmake --build build-emscripten
 ```
 
 > [!TIP]
-> You may also **override the default value** of these options, either by directly modifying their declaration (in [`CMakeLists.txt`](CMakeLists.txt), [`dawn/FetchDawnPrecompiled.cmake`](dawn/FetchDawnPrecompiled.cmake), [`dawn/FetchDawnSource.cmake`](dawn/FetchDawnSource.cmake), [`wgpu-native/FetchWgpuNativePrecompiled.cmake`](wgpu-native/FetchWgpuNativePrecompiled.cmake), etc.) or by copying their declaration in your own `CMakeLists.txt` **before** calling `add_subdirectory(webgpu)`.
+> You may also **override the default value** of these options, either by directly modifying their declaration (in [`CMakeLists.txt`](CMakeLists.txt), [`dawn/FetchDawnPrecompiled.cmake`](dawn/FetchDawnPrecompiled.cmake), [`dawn/FetchDawnSource.cmake`](dawn/FetchDawnSource.cmake), etc.) or by copying their declaration in your own `CMakeLists.txt` **before** calling `add_subdirectory(webgpu)`.
 
 #### ☑️ Choice of implementation <a name="choice-of-implementation"></a>
 
 The first thing to decide on is the value of `WEBGPU_BACKEND`, which can be:
 
-- `WGPU` to use [wgpu-native](https://github.com/gfx-rs/wgpu-native), that is based on the Rust library [`wgpu`](https://github.com/gfx-rs/wgpu), which not only fuels Firefox but also a large portion of Rust graphics applications.
 - `DAWN` to use [Dawn](https://dawn.googlesource.com/dawn), the implementation of WebGPU used by Chromium and its derivatives (Google Chrome, MS Edge, etc.).
 - `EMSCRIPTEN` to prevent fetching any implementation, because a Web app cross-compiled with emscripten uses the implementation of the client's web browser.
 - `EMDAWNWEBGPU` uses a different *port* than what emscripten provides by default to convert calls to the C API into calls of the Web API. This port -- called **[emdawnwebgpu](https://dawn.googlesource.com/dawn/+/refs/heads/main/src/emdawnwebgpu/)** -- is more up to date but may break more often compatibility.
@@ -159,11 +154,7 @@ The option `WEBGPU_BUILD_FROM_SOURCE` can be turned `ON` to build the implementa
 - It is much faster to build your project the first time, and slightly faster the other times.
 - It uses less disk space.
 - You do not need to download as much data at configuration time.
-- You can use the rust implementation despite building a C++ project.
 - You do not inherit all build dependencies from the implementation (e.g., Dawn build requires Python)
-
-> [!NOTE]
-> Building from source is only supported with Dawn for now, because Dawn uses CMake while building `wgpu-native` requires a rust toolchain. There are plans to add CMake support to the [upstream repository](https://github.com/gfx-rs/wgpu-native), after which this distribution could support such an option.
 
 > [!TIP]
 > This whole distribution is designed to make it **easy to switch options**. I recommend first trying precompiled binaries as it will quickly get you to your first build (unless one of the drawbacks mentioned above is a dealbreaker); you may later switch to a build from source if needed.
@@ -195,22 +186,20 @@ The WebGPU implementation may be linked either dynamically (`WEBGPU_LINK_TYPE=SH
 
 #### ☑️ Implementation version <a name="implementation-version"></a>
 
-By default, this distribution points to a specific version of Dawn or wgpu-native. It is possible to change this version, but it **requires care**:
+By default, this distribution points to a specific version of Dawn. It is possible to change this version, but it **requires care**:
 
-- The C++ extensions `webgpu.hpp` and `webgpu-raii.hpp` (from [WebGPU-Cpp](https://github.com/eliemichel/WebGPU-Cpp)) that are provided with this distribution are **specific to the default version** (recalled in `dawn/dawn-git-tag.txt`, `wgpu-native/wgpu-native-git-tag.txt` and `emscripten/emscripten-git-tag.txt`). You must re-generate them when switching to a different version (e.g., using the [Web interface](https://eliemichel.github.io/WebGPU-Cpp) of WebGPU-Cpp).
+- The C++ extensions `webgpu.hpp` and `webgpu-raii.hpp` (from [WebGPU-Cpp](https://github.com/eliemichel/WebGPU-Cpp)) that are provided with this distribution are **specific to the default version** (recalled in `dawn/dawn-git-tag.txt` and `emscripten/emscripten-git-tag.txt`). You must re-generate them when switching to a different version (e.g., using the [Web interface](https://eliemichel.github.io/WebGPU-Cpp) of WebGPU-Cpp).
 
 - Precompiled binaries are not available for all versions. In particular, Dawn does not provide any, so I regularly upload binaries on [eliemichel/dawn-prebuilt](https://github.com/eliemichel/dawn-prebuilt) (detailed build logs are available in [Actions](https://github.com/eliemichel/dawn-prebuilt/actions/workflows/ci.yml) for the sake of transparency) but you may only use a version available in [Releases](https://github.com/eliemichel/dawn-prebuilt/releases).
 
 **Dawn.** The version of Dawn is specified through the variable `DAWN_VERSION`, and is a simple revision number (the one found after "chromium/" in the tag name used to mark releases in their git repository). When building from source, the variable `DAWN_SOURCE_MIRROR` is used as the repository to pull from. When using precompiled binaries, the variable `DAWN_BINARY_MIRROR` is the GitHub repository in which to look for a binary release that matches the target version.
-
-**wgpu-native.** The version of wgpu-native is specified through the variable `WGPU_VERSION`, and must be a valid release of the repository passed as `WGPU_BINARY_MIRROR`. The official repository is `https://github.com/gfx-rs/wgpu-native` and I sometimes release early versions on `https://github.com/eliemichel/wgpu-native`.
 
 Troubleshooting
 ---------------
 
 ### Path size limit on Windows
 
-By default, Windows limits path size to 260 characters, which may be reached due to how CMake organizes its internal directories like `my_project/build/_deps/wgpu-windows-x86_64...`. If you run into such an issue, look for `FetchContent_Declare(${FC_NAME} ...` and **right before** this re-define the name of the fetched content with `set(FC_NAME shortname)`, where "shortname" can be anything.
+By default, Windows limits path size to 260 characters, which may be reached due to how CMake organizes its internal directories like `my_project/build/_deps/dawn-windows-x86_64...`. If you run into such an issue, look for `FetchContent_Declare(${FC_NAME} ...` and **right before** this re-define the name of the fetched content with `set(FC_NAME shortname)`, where "shortname" can be anything.
 
 > [!NOTE]
 > The `FC_NAME` is longer by default to help readability when browsing the `build/_deps` directory.

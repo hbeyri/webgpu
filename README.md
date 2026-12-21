@@ -153,9 +153,9 @@ What is different on the web:
 
 ## WebGPU dependency
 
-WebGPU comes from the [`webgpu/`](webgpu) folder, a copy of [WebGPU-distribution](https://github.com/eliemichel/WebGPU-distribution) `v0.3.0-gamma` from the Learn WebGPU for C++ guide. It defines the `webgpu` CMake target that `webgpuapp` links against, and also provides the `webgpu.hpp` C++ wrapper.
+WebGPU comes from the [`webgpu/`](webgpu) folder, a copy of [WebGPU-distribution](https://github.com/eliemichel/WebGPU-distribution) `v0.3.0-gamma` from the Learn WebGPU for C++ guide, with its wgpu-native backend removed. It defines the `webgpu` CMake target that `webgpuapp` links against, and also provides the `webgpu.hpp` C++ wrapper.
 
-- The default backend is [Dawn](https://dawn.googlesource.com/dawn), Chrome's implementation, built from source from the `chromium/8059` branch (the one used by Chrome 155 stable). `CMakeLists.txt` sets these defaults.
+- The backend is [Dawn](https://dawn.googlesource.com/dawn), Chrome's implementation, built from source from the `chromium/8059` branch (the one used by Chrome 155 stable). `CMakeLists.txt` sets these defaults.
 - The first configure downloads the Dawn source and its dependencies once into `build/_shared/dawn-<version>`, shared by all presets. Each preset still compiles Dawn in its own build folder. Later configures and builds reuse both. To keep the shared source somewhere else, set `DAWN_SHARED_SOURCE_ROOT` (the folder that holds the `dawn-<version>` subfolders).
 - Before Dawn fetches its dependencies, [`cmake/patches/dawn-8059.patch`](cmake/patches/dawn-8059.patch) is applied to its `tools/fetch_dawn_dependencies.py`. It skips the dependencies this project doesn't build: the DirectX shader compiler and headers, protobuf, googletest and google benchmark. Since protobuf is skipped, `CMakeLists.txt` also sets `DAWN_BUILD_PROTOBUF=OFF`. If you change `DAWN_VERSION`, add a patch for that version (`cmake/patches/dawn-<version>.patch`), or Dawn fetches all its dependencies.
 - Dawn builds one backend per platform, the one Chrome uses there: Metal on macOS, D3D12 on Windows and Vulkan on Linux. This is set in [`webgpu/dawn/FetchDawnSource.cmake`](webgpu/dawn/FetchDawnSource.cmake), which this project changed from the WebGPU-distribution copy (it had Vulkan on Windows).
@@ -166,17 +166,14 @@ WebGPU comes from the [`webgpu/`](webgpu) folder, a copy of [WebGPU-distribution
 Set these when configuring, for example:
 
 ```bash
-cmake --preset debug -DWEBGPU_BACKEND=WGPU
+cmake --preset debug -DDAWN_VERSION=<number>
 ```
 
 | Option                     | Values                   | Default  | Meaning                                                    |
 |----------------------------|--------------------------|----------|------------------------------------------------------------|
-| `WEBGPU_BACKEND`           | `DAWN`, `WGPU`           | `DAWN`   | Which WebGPU implementation to use                         |
 | `WEBGPU_BUILD_FROM_SOURCE` | `ON`, `OFF`              | `ON`     | Build Dawn from source (`ON`) or download a prebuilt one (`OFF`) |
 | `DAWN_VERSION`             | a Dawn branch number     | `8059`   | Which `chromium/<number>` branch of Dawn to use            |
 | `EMDAWNWEBGPU_VERSION`     | a Dawn release tag       | `v20260914.212600` | Which emdawnwebgpu release the [web build](#web-build) uses |
-
-`WGPU` uses [wgpu-native](https://github.com/gfx-rs/wgpu-native), Firefox's implementation.
 
 Prebuilt Dawn only exists for some versions. To use it, set both options, for example `-DWEBGPU_BUILD_FROM_SOURCE=OFF -DDAWN_VERSION=7187`. The prebuilt binaries come from [eliemichel/dawn-prebuilt](https://github.com/eliemichel/dawn-prebuilt), and Dawn is then a shared library copied next to `webgpuapp` (`libwebgpu_dawn.dylib` on macOS). Note that the code in `src/` is written for the API of Dawn 8059. Other versions may need code changes, for example 7187 uses `capabilities.timedWaitAnyEnable` instead of `requiredFeatures` in `WGPUInstanceDescriptor`.
 

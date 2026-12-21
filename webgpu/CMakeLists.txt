@@ -28,13 +28,13 @@ project(webgpu VERSION 1.0.0)
 if (EMSCRIPTEN)
 	set(WEBGPU_BACKEND_DEFAULT "EMDAWNWEBGPU")
 else()
-	set(WEBGPU_BACKEND_DEFAULT "WGPU")
+	set(WEBGPU_BACKEND_DEFAULT "DAWN")
 endif()
 
 set(WEBGPU_BACKEND ${WEBGPU_BACKEND_DEFAULT} CACHE STRING "\
-	Backend implementation of WebGPU. Possible values are EMSCRIPTEN, EMDAWNWEBGPU, WGPU and DAWN \
+	Backend implementation of WebGPU. Possible values are EMSCRIPTEN, EMDAWNWEBGPU and DAWN \
 	(it does not matter when using emcmake)")
-set_property(CACHE WEBGPU_BACKEND PROPERTY STRINGS EMSCRIPTEN EMDAWNWEBGPU WGPU DAWN)
+set_property(CACHE WEBGPU_BACKEND PROPERTY STRINGS EMSCRIPTEN EMDAWNWEBGPU DAWN)
 
 option(WEBGPU_BUILD_FROM_SOURCE "\
 	When ON, fetch the source code of the backend and build it. \
@@ -62,23 +62,16 @@ string(TOUPPER ${WEBGPU_BACKEND} WEBGPU_BACKEND_U)
 if (WEBGPU_BACKEND_U STREQUAL "EMSCRIPTEN")
 
 	if (NOT EMSCRIPTEN)
-		message(FATAL_ERROR "Setting WEBGPU_BACKEND to EMSCRIPTEN is only compatible with emscripten compiler. Try WGPU or DAWN instead.")
+		message(FATAL_ERROR "Setting WEBGPU_BACKEND to EMSCRIPTEN is only compatible with emscripten compiler. Try DAWN instead.")
 	endif()
 	add_subdirectory(emscripten)
 
 elseif (WEBGPU_BACKEND_U STREQUAL "EMDAWNWEBGPU")
 
 	if (NOT EMSCRIPTEN)
-		message(FATAL_ERROR "Setting WEBGPU_BACKEND to EMDAWNWEBGPU is only compatible with emscripten compiler. Try WGPU or DAWN instead.")
+		message(FATAL_ERROR "Setting WEBGPU_BACKEND to EMDAWNWEBGPU is only compatible with emscripten compiler. Try DAWN instead.")
 	endif()
 	add_subdirectory(emdawnwebgpu)
-
-elseif (WEBGPU_BACKEND_U STREQUAL "WGPU")
-
-	if (EMSCRIPTEN)
-		message(FATAL_ERROR "Setting WEBGPU_BACKEND to WGPU is not compatible with emscripten compiler. Try EMSCRIPTEN or EMDAWNWEBGPU instead.")
-	endif()
-	add_subdirectory(wgpu-native)
 
 elseif (WEBGPU_BACKEND_U STREQUAL "DAWN")
 
@@ -89,6 +82,6 @@ elseif (WEBGPU_BACKEND_U STREQUAL "DAWN")
 
 else()
 
-	message(FATAL_ERROR "Invalid value for WEBGPU_BACKEND: possible values are EMSCRIPTEN, WGPU, end DAWN, but '${WEBGPU_BACKEND_U}' was provided.")
+	message(FATAL_ERROR "Invalid value for WEBGPU_BACKEND: possible values are EMSCRIPTEN, EMDAWNWEBGPU and DAWN, but '${WEBGPU_BACKEND_U}' was provided.")
 
 endif()

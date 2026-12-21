@@ -389,11 +389,8 @@ TPair<WGPUSurfaceTexture, WGPUTextureView> CApp::GetNextSurfaceViewData()
 	viewDescriptor.aspect = WGPUTextureAspect_All;
 	WGPUTextureView targetView = wgpuTextureCreateView(surfaceTexture.texture, &viewDescriptor);
 
-	#ifndef WEBGPU_BACKEND_WGPU
-		// We no longer need the texture, only its view
-		// (NB: with wgpu-native, surface textures must be release after the call to wgpuSurfacePresent)
-		wgpuTextureRelease(surfaceTexture.texture);
-	#endif // WEBGPU_BACKEND_WGPU
+	// We no longer need the texture, only its view
+	wgpuTextureRelease(surfaceTexture.texture);
 
 	return { surfaceTexture, targetView };
 }
@@ -464,10 +461,8 @@ void CApp::MainLoop()
 		renderPassColorAttachment.loadOp = WGPULoadOp_Clear;
 		renderPassColorAttachment.storeOp = WGPUStoreOp_Store;
 		renderPassColorAttachment.clearValue = WGPUColor{ 0.9, 0.1, 0.2, 1.0 };
-#ifndef WEBGPU_BACKEND_WGPU
-		// Only meaningful for 3D textures. wgpu-native does not support it yet.
+		// Only meaningful for 3D textures
 		renderPassColorAttachment.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
-#endif // WEBGPU_BACKEND_WGPU
 
 		WGPURenderPassDescriptor renderPassDesc = {};
 		renderPassDesc.nextInChain = nullptr;
@@ -501,11 +496,6 @@ void CApp::MainLoop()
 		wgpuTextureViewRelease(targetView);
 #ifndef __EMSCRIPTEN__
 		wgpuSurfacePresent(m_Surface);
-#endif
-#ifdef WEBGPU_BACKEND_WGPU
-		// With wgpu-native, the surface texture is released after presenting
-		// instead of in GetNextSurfaceViewData()
-		wgpuTextureRelease(surfaceTexture.texture);
 #endif
 
 		// The surface still works but no longer matches the window well, for

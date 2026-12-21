@@ -7,13 +7,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Use Dawn as the default WebGPU backend; override with -DWEBGPU_BACKEND=WGPU.
+# Use Dawn as the WebGPU backend on native platforms.
 # On the web (Emscripten) the browser provides WebGPU, so the backend is
 # emdawnwebgpu: Dawn's bindings from the C API to the browser's JavaScript API.
 if(EMSCRIPTEN)
-    set(WEBGPU_BACKEND "EMDAWNWEBGPU" CACHE STRING "Backend implementation of WebGPU. Possible values are EMSCRIPTEN, EMDAWNWEBGPU, WGPU and DAWN")
+    set(WEBGPU_BACKEND "EMDAWNWEBGPU" CACHE STRING "Backend implementation of WebGPU. Possible values are EMSCRIPTEN, EMDAWNWEBGPU and DAWN")
 else()
-    set(WEBGPU_BACKEND "DAWN" CACHE STRING "Backend implementation of WebGPU. Possible values are EMSCRIPTEN, EMDAWNWEBGPU, WGPU and DAWN")
+    set(WEBGPU_BACKEND "DAWN" CACHE STRING "Backend implementation of WebGPU. Possible values are EMSCRIPTEN, EMDAWNWEBGPU and DAWN")
 endif()
 
 # The emdawnwebgpu release to use on the web: a tag of github.com/google/dawn.
