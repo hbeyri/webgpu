@@ -56,6 +56,8 @@ private:
 	// Return the surface texture and a view of it, or a null view if there is
 	// nothing to draw into this frame.
 	TPair<WGPUSurfaceTexture, WGPUTextureView> GetNextSurfaceViewData();
+
+	WGPULimits GetRequiredLimits(WGPUAdapter adapter) const;
 };
 
 } // namespace HB

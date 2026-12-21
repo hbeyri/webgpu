@@ -107,11 +107,13 @@ TResult<void, CString> CApp::Initialize()
 
 	std::cout << "Requesting device..." << std::endl;
 
+	WGPULimits requiredLimits = GetRequiredLimits(adapter);
+
 	WGPUDeviceDescriptor deviceDesc = {};
 	deviceDesc.nextInChain = nullptr;
 	deviceDesc.label = ToWGPUStringView("My Device"); // anything works here, that's your call
 	deviceDesc.requiredFeatureCount = 0; // we do not require any specific feature
-	deviceDesc.requiredLimits = nullptr; // we do not require any specific limit (Default limits are minimal limits)
+	deviceDesc.requiredLimits = &requiredLimits;
 	deviceDesc.defaultQueue.nextInChain = nullptr;
 	deviceDesc.defaultQueue.label = ToWGPUStringView("The default queue");
 	// Called when the device stops being usable, which includes releasing it at
@@ -542,6 +544,34 @@ void CApp::MainLoop()
 bool CApp::IsRunning() const
 {
 	return m_Window && !glfwWindowShouldClose(m_Window);
+}
+
+WGPULimits CApp::GetRequiredLimits(WGPUAdapter adapter) const
+{
+	// Get adapter supported limits, in case we need them
+	WGPULimits supportedLimits = WGPU_LIMITS_INIT;
+	wgpuAdapterGetLimits(adapter, &supportedLimits);
+
+	// WGPU_LIMITS_INIT leaves every limit undefined, which means "use the
+	// default", so only the limits we rely on need setting.
+	WGPULimits requiredLimits = WGPU_LIMITS_INIT;
+
+	// We use at most 1 vertex attribute for now
+	requiredLimits.maxVertexAttributes = 1;
+	// We should also tell that we use 1 vertex buffers
+	requiredLimits.maxVertexBuffers = 1;
+	// Maximum size of a buffer is 6 vertices of 2 float each
+	requiredLimits.maxBufferSize = 6 * 2 * sizeof(float);
+	// Maximum stride between 2 consecutive vertices in the vertex buffer
+	requiredLimits.maxVertexBufferArrayStride = 2 * sizeof(float);
+
+	// These two limits are different because they are "minimum" limits,
+	// they are the only ones we may forward from the adapter's supported
+	// limits.
+	requiredLimits.minUniformBufferOffsetAlignment = supportedLimits.minUniformBufferOffsetAlignment;
+	requiredLimits.minStorageBufferOffsetAlignment = supportedLimits.minStorageBufferOffsetAlignment;
+
+	return requiredLimits;
 }
 
 } // namespace HB
