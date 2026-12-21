@@ -165,20 +165,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE webgpu glfw glfw3webgpu doctest)
 # Leave the unit tests out of the app
 target_compile_definitions(${PROJECT_NAME} PRIVATE DOCTEST_CONFIG_DISABLE)
 
-# When WebGPU is a shared library (.dll/.so/.dylib), the application's binary
-# must find it at runtime, so we copy it next to the binary. Dawn built from
-# source is a static library linked into the binary, so there's nothing to copy.
-set(webgpu_is_static_dawn FALSE)
-if(TARGET webgpu_dawn)
-    get_target_property(webgpu_dawn_type webgpu_dawn TYPE)
-    if(webgpu_dawn_type STREQUAL "STATIC_LIBRARY")
-        set(webgpu_is_static_dawn TRUE)
-    endif()
-endif()
-if(NOT webgpu_is_static_dawn)
-    target_copy_webgpu_binaries(${PROJECT_NAME})
-endif()
-
 # Disable RTTI and exceptions
 if(MSVC)
     # CMake's default CMAKE_CXX_FLAGS has /GR /EHsc; remove them so they don't conflict

@@ -6,9 +6,6 @@ add_executable(webgpuapp_tests
 )
 target_link_libraries(webgpuapp_tests PRIVATE webgpu glfw glfw3webgpu doctest)
 webgpuapp_set_warnings(webgpuapp_tests)
-if(NOT webgpu_is_static_dawn)
-    target_copy_webgpu_binaries(webgpuapp_tests)
-endif()
 
 # doctest's REQUIRE needs exceptions, which the top-level CMakeLists.txt
 # removes from MSVC's default flags

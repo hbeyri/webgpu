@@ -27,11 +27,6 @@ if (TARGET dawn_native)
 	return()
 endif()
 
-# Check 'WEBGPU_LINK_TYPE' argument
-if(WEBGPU_LINK_TYPE STREQUAL "STATIC")
-	message(FATAL_ERROR "Link type '${WEBGPU_LINK_TYPE}' is not supported yet in Dawn source distribution. Try falling back to WEBGPU_LINK_TYPE=SHARED.")
-endif()
-
 include(FetchContent)
 find_package(Python3 REQUIRED)
 
@@ -214,17 +209,3 @@ target_include_directories(webgpu INTERFACE
 
 # This is used to advertise the flavor of WebGPU that this zip provides
 target_compile_definitions(webgpu INTERFACE WEBGPU_BACKEND_DAWN)
-
-# The application's binary must find the .dll/.so/.dylib at runtime,
-# so we automatically copy it next to the binary.
-function(target_copy_webgpu_binaries Target)
-	add_custom_command(
-		TARGET ${Target} POST_BUILD
-		COMMAND
-			"${CMAKE_COMMAND}" -E copy_if_different
-			"$<TARGET_FILE_DIR:webgpu_dawn>/$<TARGET_FILE_NAME:webgpu_dawn>"
-			"$<TARGET_FILE_DIR:${Target}>"
-		COMMENT
-			"Copying '$<TARGET_FILE_DIR:webgpu_dawn>/$<TARGET_FILE_NAME:webgpu_dawn>' to '$<TARGET_FILE_DIR:${Target}>'..."
-	)
-endfunction()

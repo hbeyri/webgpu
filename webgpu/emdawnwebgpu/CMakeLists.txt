@@ -78,7 +78,3 @@ target_link_options(webgpu INTERFACE
 	"--use-port=${emdawnwebgpu_ROOT}/emdawnwebgpu.port.py"
 	"--closure-args=--externs=${emdawnwebgpu_ROOT}/webgpu/src/webgpu-externs.js"
 )
-
-# There is no dll/so/dylib to copy in this case
-function(target_copy_webgpu_binaries Target)
-endfunction()

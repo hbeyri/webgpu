@@ -29,7 +29,6 @@ Outline
   * [Options](#options)
     + [Choice of implementation](#choice-of-implementation)
     + [Building from source](#building-from-source)
-    + [Link type](#link-type)
     + [Implementation version](#implementation-version)
 - [Troubleshooting](#troubleshooting)
   * [Path size limit on Windows](#path-size-limit-on-windows)
@@ -86,16 +85,7 @@ target_link_libraries(MyExecutable PRIVATE webgpu)
 # (Then add sources and other dependencies)
 ```
 
-When the WebGPU implementation is built (or fetched) as a **shared library** (i.e., a `.so` on linux, a `.dll` on Windows or a `.dylib` on macOS), your program may complain at runtime that it does not find the library. To avoid this issue, we provide a cmake function `target_copy_webgpu_binaries` that should be invoked for all executable target that links against `webgpu`:
-
-```CMake
-# Make sure webgpu so/dll/dylib file is copied next to your executable
-# to ease development and distribution:
-target_copy_webgpu_binaries(MyExecutable)
-```
-
-> [!NOTE]
-> This function `target_copy_webgpu_binaries` is always defined, even if the options are set to link as a static library. In such a case the function does nothing, but should be used anyways in case one chooses to switch to a different backend.
+Dawn is linked statically into your executable (Dawn's default), so there is no library file to copy next to it.
 
 ### Options
 
@@ -145,31 +135,6 @@ Dawn is always built from source: this copy of the distribution no longer downlo
 - You can inspect the source code of your implementation when debugging, to better track your issues down to the underlying graphics API (DirectX, Vulkan, Metal).
 - You can modify and customize the implementation (as long as you don't try to use your extensions in Web builds).
 - The first build takes longer and uses more disk space, and you inherit Dawn's build dependencies (e.g., Python).
-
-#### ☑️ Link type <a name="link-type"></a>
-
-The WebGPU implementation may be linked either dynamically (`WEBGPU_LINK_TYPE=SHARED`) or statically (`WEBGPU_LINK_TYPE=STATIC`).
-
-**Some pros of dynamic linking:**
-
-- Your binary is smaller because it does not include the WebGPU implementation.
-- The library must still be provided, as a .so/.dll/.dylib. You probably want to put this file right next to your executable because there is too much risk that versions of the backend found elsewhere on your system do not match.
-- The shared library is particularly beneficial when you distribute multiple executable that are ensured to use compatible versions of WebGPU.
-- You can use a different compiler to build your app than the one used to build WebGPU (e.g., MSVC vs MinGW)
-
-**Some pros of static linking:**
-
-- Your binary is self-contained.
-- You do not risk a runtime mismatch with a wrong version of the library.
-
-> [!TIP]
-> In order to limit the risk of trouble, this distribution provides a function `target_copy_webgpu_binaries` to be called on your executable in order to copy the right .so/.dll/.dylib file next to your executable when using dynamic linking.
-
-> [!WARNING]
-> Not all combinations of options allow static linking. Feel free to request further investigation through an [Issue](https://github.com/eliemichel/WebGPU-distribution/issues) or propose changes through a [Pull Request](https://github.com/eliemichel/WebGPU-distribution/pulls) to help tackle this limitation.
-
-> [!NOTE]
-> Link type is **ignored when building with emscripten** (the EMDAWNWEBGPU backend), since the final WASM module calls the browser's implementation.
 
 #### ☑️ Implementation version <a name="implementation-version"></a>
 
