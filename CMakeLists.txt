@@ -11,9 +11,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # On the web (Emscripten) the browser provides WebGPU, so the backend is
 # emdawnwebgpu: Dawn's bindings from the C API to the browser's JavaScript API.
 if(EMSCRIPTEN)
-    set(WEBGPU_BACKEND "EMDAWNWEBGPU" CACHE STRING "Backend implementation of WebGPU. Possible values are EMSCRIPTEN, EMDAWNWEBGPU and DAWN")
+    set(WEBGPU_BACKEND "EMDAWNWEBGPU" CACHE STRING "Backend implementation of WebGPU. Possible values are EMDAWNWEBGPU and DAWN")
 else()
-    set(WEBGPU_BACKEND "DAWN" CACHE STRING "Backend implementation of WebGPU. Possible values are EMSCRIPTEN, EMDAWNWEBGPU and DAWN")
+    set(WEBGPU_BACKEND "DAWN" CACHE STRING "Backend implementation of WebGPU. Possible values are EMDAWNWEBGPU and DAWN")
 endif()
 
 # The emdawnwebgpu release to use on the web: a tag of github.com/google/dawn.

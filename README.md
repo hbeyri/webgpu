@@ -153,7 +153,7 @@ What is different on the web:
 
 ## WebGPU dependency
 
-WebGPU comes from the [`webgpu/`](webgpu) folder, a copy of [WebGPU-distribution](https://github.com/eliemichel/WebGPU-distribution) `v0.3.0-gamma` from the Learn WebGPU for C++ guide, with its wgpu-native backend removed. It defines the `webgpu` CMake target that `webgpuapp` links against, and also provides the `webgpu.hpp` C++ wrapper.
+WebGPU comes from the [`webgpu/`](webgpu) folder, a copy of [WebGPU-distribution](https://github.com/eliemichel/WebGPU-distribution) `v0.3.0-gamma` from the Learn WebGPU for C++ guide, with its wgpu-native and `EMSCRIPTEN` backends removed. It defines the `webgpu` CMake target that `webgpuapp` links against, and also provides the `webgpu.hpp` C++ wrapper.
 
 - The backend is [Dawn](https://dawn.googlesource.com/dawn), Chrome's implementation, built from source from the `chromium/8059` branch (the one used by Chrome 155 stable). `CMakeLists.txt` sets these defaults.
 - The first configure downloads the Dawn source and its dependencies once into `build/_shared/dawn-<version>`, shared by all presets. Each preset still compiles Dawn in its own build folder. Later configures and builds reuse both. To keep the shared source somewhere else, set `DAWN_SHARED_SOURCE_ROOT` (the folder that holds the `dawn-<version>` subfolders).

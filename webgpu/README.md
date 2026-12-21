@@ -43,9 +43,9 @@ This repository provides a **distribution** of these implementations that is:
 
  - **Easy to integrate.** This is a standard [CMake](https://cmake.org) project, that can be included either with a simple `add_subdirectory` (potentially using git submodules) or using [FetchContent](https://cmake.org/cmake/help/latest/module/FetchContent.html). No esoteric build tool is needed.
 
- - **Interchangeable.** Switching from one backend to another one does not require any change to the build system. A preprocessor variable is defined to handle discrepancies in the source code (if any): `WEBGPU_BACKEND_EMSCRIPTEN`, `WEBGPU_BACKEND_EMDAWNWEBGPU` or `WEBGPU_BACKEND_DAWN`
+ - **Interchangeable.** Switching from one backend to another one does not require any change to the build system. A preprocessor variable is defined to handle discrepancies in the source code (if any): `WEBGPU_BACKEND_EMDAWNWEBGPU` or `WEBGPU_BACKEND_DAWN`
 
- - **emscripten-ready** When calling `emcmake`, these distributions switch to emscripten's WebGPU header (which is mapped to JavaScript WebGPU API). They either use emscripten's built-in WebGPU, or fetch a more recent port from emdawnwebgpu.
+ - **emscripten-ready** When calling `emcmake`, this distribution fetches the emdawnwebgpu port, whose WebGPU header is mapped to the JavaScript WebGPU API.
 
  - **Built from source** or **precompiled** depending on the value of `WEBGPU_BUILD_FROM_SOURCE` specified when invoking `cmake`.
 
@@ -128,8 +128,7 @@ cmake --build build-emscripten
 The first thing to decide on is the value of `WEBGPU_BACKEND`, which can be:
 
 - `DAWN` to use [Dawn](https://dawn.googlesource.com/dawn), the implementation of WebGPU used by Chromium and its derivatives (Google Chrome, MS Edge, etc.).
-- `EMSCRIPTEN` to prevent fetching any implementation, because a Web app cross-compiled with emscripten uses the implementation of the client's web browser.
-- `EMDAWNWEBGPU` uses a different *port* than what emscripten provides by default to convert calls to the C API into calls of the Web API. This port -- called **[emdawnwebgpu](https://dawn.googlesource.com/dawn/+/refs/heads/main/src/emdawnwebgpu/)** -- is more up to date but may break more often compatibility.
+- `EMDAWNWEBGPU` for a Web app cross-compiled with emscripten, which uses the implementation of the client's web browser. The **[emdawnwebgpu](https://dawn.googlesource.com/dawn/+/refs/heads/main/src/emdawnwebgpu/)** *port* converts calls to the C API into calls of the Web API.
 
 > [!TIP]
 > When using `emcmake` (the CMake wrapper provided by emscripten), the default backend is `EMDAWNWEBGPU`.
@@ -182,13 +181,13 @@ The WebGPU implementation may be linked either dynamically (`WEBGPU_LINK_TYPE=SH
 > Not all combinations of options allow static linking. Feel free to request further investigation through an [Issue](https://github.com/eliemichel/WebGPU-distribution/issues) or propose changes through a [Pull Request](https://github.com/eliemichel/WebGPU-distribution/pulls) to help tackle this limitation.
 
 > [!NOTE]
-> Link type is **ignored when building with emscripten** (be it the EMSCRIPTEN or the EMDAWNWEBGPU backend), since in all cases the final WASM module calls the browser's implementation.
+> Link type is **ignored when building with emscripten** (the EMDAWNWEBGPU backend), since the final WASM module calls the browser's implementation.
 
 #### ☑️ Implementation version <a name="implementation-version"></a>
 
 By default, this distribution points to a specific version of Dawn. It is possible to change this version, but it **requires care**:
 
-- The C++ extensions `webgpu.hpp` and `webgpu-raii.hpp` (from [WebGPU-Cpp](https://github.com/eliemichel/WebGPU-Cpp)) that are provided with this distribution are **specific to the default version** (recalled in `dawn/dawn-git-tag.txt` and `emscripten/emscripten-git-tag.txt`). You must re-generate them when switching to a different version (e.g., using the [Web interface](https://eliemichel.github.io/WebGPU-Cpp) of WebGPU-Cpp).
+- The C++ extensions `webgpu.hpp` and `webgpu-raii.hpp` (from [WebGPU-Cpp](https://github.com/eliemichel/WebGPU-Cpp)) that are provided with this distribution are **specific to the default version** (recalled in `dawn/dawn-git-tag.txt` and `emdawnwebgpu/emdawnwebgpu-git-tag.txt`). You must re-generate them when switching to a different version (e.g., using the [Web interface](https://eliemichel.github.io/WebGPU-Cpp) of WebGPU-Cpp).
 
 - Precompiled binaries are not available for all versions. In particular, Dawn does not provide any, so I regularly upload binaries on [eliemichel/dawn-prebuilt](https://github.com/eliemichel/dawn-prebuilt) (detailed build logs are available in [Actions](https://github.com/eliemichel/dawn-prebuilt/actions/workflows/ci.yml) for the sake of transparency) but you may only use a version available in [Releases](https://github.com/eliemichel/dawn-prebuilt/releases).
 
