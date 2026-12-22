@@ -75,10 +75,24 @@ jobs:
           choco install ninja ccache -y --no-progress
           git config --global core.longpaths true
 
-      # Puts MSVC (cl, link) and the Windows SDK on the PATH for the steps below
+      # Puts MSVC (cl, link) and the Windows SDK on the PATH for the steps below.
+      # Enter-VsDevShell loads the x64 developer environment into this shell, and
+      # the variables it changed are passed to the later steps through GITHUB_ENV.
       - name: Set up MSVC
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "No Visual Studio with the C++ x64 tools found" }
+          $before = @{}
+          Get-ChildItem env: | ForEach-Object { $before[$_.Name] = $_.Value }
+          Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64 -no_logo'
+          Get-ChildItem env: |
+            Where-Object { $before[$_.Name] -ne $_.Value } |
+            ForEach-Object { "$($_.Name)=$($_.Value)" } |
+            Add-Content -Path $env:GITHUB_ENV -Encoding utf8
 
       # The values the caches below depend on. On Windows the compiler is MSVC,
       # named by its toolset version, which the MSVC step above sets.
